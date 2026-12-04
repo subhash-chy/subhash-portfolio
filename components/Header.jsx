@@ -1,92 +1,126 @@
-import React from "react";
-import { Button } from ".";
-import { FiSearch } from "react-icons/fi";
 import Image from "next/image";
-import { useRouter } from "next/router";
+import { FiSearch } from "react-icons/fi";
+import Button from "./Button";
+import { cn } from "../utils/cn";
 
-function Header(props) {
-  const router = useRouter();
-  const {
-    title,
-    subtitle,
-    paragraphs,
-    button,
-    image,
-    searchbar,
-    author,
-    author_photo,
-    read_time,
-    post_created_date,
-    changeSearch,
-  } = props;
-
+/**
+ * Page-level hero. Renders the single <h1> of each page.
+ */
+export default function Header({
+  title,
+  subtitle,
+  paragraphs,
+  button,
+  image = false,
+  searchbar,
+  searchValue = "",
+  onSearchChange,
+  author,
+  authorPhoto,
+  readTime,
+  postCreatedDate,
+  variant = "default",
+}) {
   return (
-    <div className="bg-tertiary dark:bg-tertiary_dark">
-      <div className="max-w-custom md:grid grid-cols-12 gap-5 pb-20">
+    <section className="bg-band">
+      <div className="shell grid grid-cols-1 gap-6 pb-20 pt-6 md:grid-cols-12 md:pt-10">
         {image && (
-          <div className="h-32 w-32 rounded-full col-span-3 justify-self-end mb-8 md:mb-0 relative">
+          <div className="relative size-32 justify-self-start overflow-hidden rounded-full md:order-2 md:col-span-3 md:justify-self-end">
             <Image
-              src={"/profile-pic.png"}
-              alt="Subash Chaudhary - A blogger and Front-End developer"
-              width={300}
-              height={300}
+              src="/profile-pic.png"
+              alt="Subhash Chaudhary"
+              width={256}
+              height={256}
+              sizes="8rem"
+              priority
+              fetchPriority="high"
+              className="size-full object-cover"
             />
           </div>
         )}
-        <div className={`${image ? "col-span-9" : "col-span-12"} row-end-1`}>
+
+        <div className={cn("md:order-1", image ? "md:col-span-9" : "md:col-span-12")}>
           <h1
-            className={`mb-3 md:leading-relaxed ${
-              router.asPath === "/" ? "md:text-5xl" : "text-2xl md:text-4xl"
-            }`}
+            className={cn(
+              "mb-3 leading-tight",
+              variant === "hero" ? "text-hero" : "text-title"
+            )}
           >
             {title}
           </h1>
-          <div className="space-y-5">
-            <p>{subtitle}</p>
-            <p>{paragraphs}</p>
-            {author && author_photo && (
-              <div className="flex flex-col md:flex-row justify-between gap-5">
-                <div className="flex items-center gap-5">
-                  <div className="w-10 h-10 relative">
-                    <Image
-                      src={author_photo}
-                      alt={author}
-                      objectFit="cover"
-                      layout="fill"
-                      className="rounded-full"
-                    />
-                  </div>
-                  <p className="text-xs md:text-base">{author}</p>
-                  <p className="text-xs md:text-base">{post_created_date}</p>
+
+          <div className="flex flex-col gap-5">
+            {subtitle && <p className="text-muted">{subtitle}</p>}
+            {paragraphs && (
+              <p className="max-w-[65ch] text-muted">{paragraphs}</p>
+            )}
+
+            {author && (
+              <div className="flex flex-col justify-between gap-4 text-sm md:flex-row md:items-center">
+                <div className="flex items-center gap-4">
+                  {authorPhoto && (
+                    <span className="relative block size-10 overflow-hidden rounded-full">
+                      <Image
+                        src={authorPhoto}
+                        alt=""
+                        fill
+                        sizes="2.5rem"
+                        className="object-cover"
+                      />
+                    </span>
+                  )}
+                  <span>{author}</span>
+                  {postCreatedDate && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <time>{postCreatedDate}</time>
+                    </>
+                  )}
                 </div>
-                <p className="text-xs md:text-base">{read_time} min read</p>
+                {readTime > 0 && <p>{readTime} min read</p>}
               </div>
             )}
+
             {button && (
-              <Button
-                onClick={button.onClick}
-                highEmphasis={button.highEmphasis}
-              >
-                {button.title}
-              </Button>
-            )}
-            {searchbar && (
-              <div className="bg-secondary rounded-md dark:bg-secondary_dark border border-neutral-200 dark:border-neutral-700 flex items-center justify-between">
-                <input
-                  className="bg-transparent input-custom"
-                  type="search"
-                  name="search"
-                  placeholder={searchbar.placeholder}
-                  onChange={(e) => changeSearch(e.target.value)}
-                />
-                <FiSearch className="icon mx-3 text-secondary_dark dark:text-secondary" />
+              <div>
+                <Button
+                  highEmphasis={button.highEmphasis}
+                  href={button.href}
+                  external={button.external}
+                  onClick={button.onClick}
+                >
+                  {button.title}
+                </Button>
               </div>
+            )}
+
+            {searchbar && (
+              <search className="max-w-xl">
+                <div className="flex items-center gap-2 rounded-md border border-line-strong bg-surface px-3 focus-within:border-accent">
+                  <label htmlFor="blog-search" className="sr-only">
+                    Search blog posts
+                  </label>
+                  <input
+                    id="blog-search"
+                    type="search"
+                    name="q"
+                    value={searchValue}
+                    onChange={(event) => onSearchChange?.(event.target.value)}
+                    placeholder={searchbar.placeholder}
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    enterKeyHint="search"
+                    className="min-h-12 w-full bg-transparent py-2 text-ink placeholder:text-muted"
+                  />
+                  <FiSearch aria-hidden="true" className="size-5 shrink-0 text-muted" />
+                </div>
+              </search>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
-
-export default Header;

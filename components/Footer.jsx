@@ -1,88 +1,58 @@
 import Link from "next/link";
-import React from "react";
+import { navLinks, socialLinks } from "../constants/navigation";
 
-function Footer() {
+export default function Footer() {
   return (
-    <div className="bg-tertiary dark:bg-tertiary_dark">
-      <div className="max-w-custom py-20 flex flex-col md:flex-row justify-between gap-8">
+    <footer className="bg-band">
+      <div className="shell flex flex-col justify-between gap-10 py-16 md:flex-row">
         <div>
-          <h2 className="mb-5 font-bold">SUBHASH CHAUDHARY</h2>
-          <div className="flex flex-col gap-2">
-            <Link
-              className="hover:text-accent dark:hover:text-accent_dark"
-              href="/"
-              passHref
-            >
-              Home
-            </Link>
-            <Link
-              href="/my-projects"
-              passHref
-              className="hover:text-accent dark:hover:text-accent_dark"
-            >
-              My Projects
-            </Link>
-            <Link
-              href="/about"
-              passHref
-              className="hover:text-accent dark:hover:text-accent_dark"
-            >
-              About
-            </Link>
-            <Link
-              href="/contact"
-              passHref
-              className="hover:text-accent dark:hover:text-accent_dark"
-            >
-              Contact
-            </Link>
-            <Link
-              href="/sitemap.xml"
-              passHref
-              className="hover:text-accent dark:hover:text-accent_dark"
-            >
-              Sitemap
-            </Link>
-            <Link
-              href="/blog"
-              passHref
-              className="hover:text-accent dark:hover:text-accent_dark"
-            >
-              Blogs
-            </Link>
-          </div>
+          <h2 className="mb-5 text-subsection font-bold">Subhash Chaudhary</h2>
+          <nav aria-label="Footer">
+            <ul role="list" className="flex flex-col gap-1">
+              {navLinks.map(({ href, label }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    className="inline-flex min-h-9 items-center text-muted transition-colors hover:text-accent"
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                {/* Plain anchor: /sitemap.xml returns XML, so it must not be
+                    handled by the client-side router. */}
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+                <a
+                  href="/sitemap.xml"
+                  className="inline-flex min-h-9 items-center text-muted transition-colors hover:text-accent"
+                >
+                  Sitemap
+                </a>
+              </li>
+            </ul>
+          </nav>
         </div>
+
         <div>
-          <h2 className="text-2xl md:text-xl font-bold mb-5">Social Links</h2>
-          <div className="flex flex-col gap-2">
-            <a
-              href="https://www.facebook.com/imsuubash"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              FACEBOOK
-            </a>
-
-            <a
-              href="https://github.com/subhash-chy"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              GITHUB
-            </a>
-
-            <a
-              href="https://www.instagram.com/_subhash_chy"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              INSTAGRAM
-            </a>
-          </div>
+          <h2 className="mb-5 text-subsection font-bold">Social links</h2>
+          <ul role="list" className="flex flex-col gap-1">
+            {socialLinks.map(({ href, label }) => (
+              <li key={href}>
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-9 items-center text-muted transition-colors hover:text-accent"
+                >
+                  {label}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
-    </div>
+    </footer>
   );
 }
-
-export default Footer;

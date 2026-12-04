@@ -1,34 +1,37 @@
 import { useState } from "react";
 
+const IDLE_LABEL = "Send Message";
+
 export const useSendMail = (resetFields) => {
   const [isLoading, setIsLoading] = useState(false);
-  const [buttonTitle, setButtonTitle] = useState("Send Message");
+  const [buttonTitle, setButtonTitle] = useState(IDLE_LABEL);
 
   const sendMail = async (name, email, message) => {
     setIsLoading(true);
-    setButtonTitle("Sending!");
+    setButtonTitle("Sending…");
 
     try {
       const response = await fetch("/api/sendmail", {
-        body: JSON.stringify({ name, email, message }),
+        method: "POST",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        method: "POST",
+        body: JSON.stringify({ name, email, message }),
       });
 
       if (response.ok) {
-        setButtonTitle("Message Sent!");
+        setButtonTitle("Message sent!");
         resetFields();
-      } else setButtonTitle("Message Not Sent!");
+      } else {
+        setButtonTitle("Message not sent");
+      }
     } catch (error) {
       console.error(error);
+      setButtonTitle("Message not sent");
     } finally {
       setIsLoading(false);
-      setTimeout(() => {
-        setButtonTitle("Send Message");
-      }, 2500);
+      setTimeout(() => setButtonTitle(IDLE_LABEL), 2500);
     }
   };
 

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin-dashboard
+Disallow: /api/
+
+Sitemap: https://www.chaudharysubash.com.np/sitemap.xml
