@@ -1,33 +1,27 @@
-import React from "react";
 import { Header, Roadmap } from "../components";
-import { my_projects_data } from "../data";
 import { Layout } from "../layouts";
+import { my_projects_data } from "../data/my-projects/my_projects_data";
 
-function MyProjects() {
+export default function MyProjects() {
   return (
     <Layout
-      title="Projects - Subash Chaudhary"
-      description="The following are the projects that I have created. Please be free to check them out on my Github."
+      title="Projects — Subhash Chaudhary"
+      description="The following are the projects that I have created. Feel free to check them out on my GitHub."
     >
       <Header
-        title="My Projects"
-        paragraphs="The following are the projects that I have created. The link to those projects will be available soon. Thanks for visiting my site."
+        title="My projects"
+        paragraphs="The following are the projects that I have created. The links to those projects will be available soon. Thanks for visiting my site."
         button={{
-          title: "View On Github",
-          onClick: () => {
-            window.open(
-              "https://github.com/Suubash",
-              "_blank",
-              "noopener noreferrer"
-            );
-          },
+          title: "View on GitHub",
+          href: "https://github.com/subhash-chy",
+          external: true,
         }}
       />
-      <div className="py-20 max-w-custom space-y-10 md:space-y-20">
+
+      <div className="shell py-20">
+        <h2 className="sr-only">Project timeline</h2>
         <Roadmap data={my_projects_data} />
       </div>
     </Layout>
   );
 }
-
-export default MyProjects;

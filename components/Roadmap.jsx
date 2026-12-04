@@ -1,62 +1,54 @@
-import React from "react";
-import Button from "./Button";
-import { useRoadmap } from "../hooks/useRoadmap";
-import Xarrow from "react-xarrows";
-
-const Roadmap = (props) => {
-  const { data } = props;
-  const { lines } = useRoadmap(data);
-
+/**
+ * Project timeline.
+ *
+ * Replaces the previous SVG connector implementation (react-xarrows) with a
+ * CSS-only timeline: no layout measuring, no client-side JavaScript, and it
+ * reflows correctly with zoom and long translations.
+ */
+export default function Roadmap({ data = [] }) {
   return (
-    <div>
-      {data.map((data, index) => (
-        <div
-          key={index}
-          className={`flex items-center ${
-            index % 2 ? "justify-end" : "md:text-right"
-          }`}
+    <ol
+      role="list"
+      className="relative flex flex-col gap-10 before:absolute before:inset-y-0 before:left-3 before:w-px before:bg-line md:before:left-1/2"
+    >
+      {data.map((project, index) => (
+        <li
+          key={project.title}
+          className="relative pl-12 md:grid md:grid-cols-2 md:gap-12 md:pl-0"
         >
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-3 size-6 rounded-full border-4 border-canvas bg-accent md:left-1/2 md:-translate-x-1/2"
+          />
+
           <div
-            className={`mb-2 md:max-w-md flex md:items-center justify-start items-start  ${
-              index % 2 ? "" : "md:flex-row-reverse"
-            }`}
+            className={
+              index % 2 === 0
+                ? "md:col-start-1 md:row-start-1 md:text-right"
+                : "md:col-start-2"
+            }
           >
-            <div
-              id={`dot${index + 1}`}
-              className="shadow-glow-accent bg-accent dark:bg-accent_dark ring-4 ring-accent/15 dark:ring-accent_dark/15 rounded-full w-8 h-8  min-w-[2rem]"
-            ></div>
-            <div
-              className={`glass glass-edge glass-hover px-8 py-10 rounded-[24px] flex items-center justify-start gap-5 ml-8  md:mr-8 flex-wrap ${
-                index % 2 ? "md:mr-0" : "md:flex-row-reverse md:ml-0"
-              }`}
-            >
-              <div>
-                <p className="text-3xl font-bold">
-                  {index + 1 >= 10 ? null : 0}
-                  {index + 1}
-                </p>
-                <h2 className="w-full md:text-3xl">{data.title}</h2>
-              </div>
-              <p className="text-neutral-600 dark:text-neutral-400">{data.description}</p>
-              {data.link && (
-                <Button
-                  onClick={() => {
-                    window.open(data.link, "_blank", "noopener noreferrer");
-                  }}
-                >
-                  Live View
-                </Button>
+            <div className="card flex flex-col gap-3 p-6 md:p-8">
+              <p className="text-3xl font-bold text-accent">
+                {String(index + 1).padStart(2, "0")}
+              </p>
+              <h2 className="text-subsection font-semibold">{project.title}</h2>
+              <p className="text-muted">{project.description}</p>
+
+              {project.link && (
+                <a
+                  href={project.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center font-medium text-accent underline-offset-4 hover:underline">
+                  Live view
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
               )}
             </div>
           </div>
-        </div>
+        </li>
       ))}
-
-      {lines.map((line, i) => (
-        <Xarrow key={i} {...line} zIndex={-1} />
-      ))}
-    </div>
+    </ol>
   );
-};
-
-export default Roadmap;
+}

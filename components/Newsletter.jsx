@@ -1,96 +1,115 @@
-import { useEffect, useRef, useState } from "react";
-import { Button } from ".";
+import { useState } from "react";
+import useSWR from "swr";
+import Button from "./Button";
 
-function Newsletter() {
-  const inputRef = useRef();
+const fetcher = (url) => fetch(url).then((response) => response.json());
 
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("Subscribe");
-  const [subscriberCount, setSubscriberCount] = useState(null);
+const STATUS_MESSAGES = {
+  idle: "",
+  loading: "Subscribing…",
+  success: "Subscribed! Thanks for joining.",
+  error: "Something went wrong. Please try again.",
+};
 
-  useEffect(() => {
-    fetch("/api/subscribers")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => setSubscriberCount(data?.total_items ?? 0))
-      .catch(() => setSubscriberCount(0));
-  }, []);
+export default function Newsletter() {
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState("idle");
 
-  const subscribe = async (e) => {
-    e.preventDefault();
-    setMessage("Subscribing");
-    setLoading(true);
+  const { data } = useSWR("/api/subscribers", fetcher, {
+    revalidateOnFocus: false,
+    shouldRetryOnError: false,
+  });
 
-    await fetch("/api/subscribe", {
-      body: JSON.stringify({
-        email: inputRef.current.value,
-      }),
-      headers: {
-        "Content-Type": "application/json",
-      },
-      method: "POST",
-    })
-      .then(async (response) => {
-        const data = await response.json().catch(() => ({}));
-        if (response.ok && !data.error) {
-          setMessage("Subscribed!");
-        } else {
-          setMessage("Try again later");
-        }
-        setLoading(false);
-      })
-      .catch(() => {
-        setMessage("Try again later");
-        setLoading(false);
-      })
-      .then(() => {
-        inputRef.current.value = "";
-        setTimeout(() => {
-          setMessage("Subscribe");
-        }, 2000);
+  const subscriberCount =
+    typeof data?.total_items === "number" ? data.total_items : null;
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    if (status === "loading") return;
+
+    setStatus("loading");
+
+    try {
+      const response = await fetch("/api/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
       });
+
+      if (!response.ok) throw new Error("Subscription failed");
+
+      setStatus("success");
+      setEmail("");
+    } catch (error) {
+      console.error(error);
+      setStatus("error");
+    }
   };
 
   return (
-    <div className="mt-20 py-8 px-6 md:px-12 rounded-[28px] glass glass-edge sheen">
-      <div className="space-y-5">
-        <h2 className="font-bold md:text-3xl">
-          <span className="text-accent dark:text-accent_dark">Stay</span> ahead
-          of everyone{" "}
-          <span className="text-accent dark:text-accent_dark">!</span>
+    <section
+      aria-labelledby="newsletter-title"
+      className="card mt-20 px-5 py-8 md:px-10"
+    >
+      <div className="flex flex-col gap-5">
+        <h2 id="newsletter-title" className="text-section font-bold">
+          <span className="text-accent">Stay</span> ahead of everyone<span className="text-accent">!</span>
         </h2>
-        <p>
+        <p className="max-w-[65ch] text-muted">
           Subscribe to receive timely email notifications for my latest blog
           posts. Be the first to access valuable content as soon as it is
           published.
         </p>
 
-        {/* Newsletter form */}
-        <form className="space-y-5" onSubmit={subscribe}>
-          <div className="flex flex-col md:flex-row gap-4">
-            <input
-              ref={inputRef}
-              className="input-custom"
-              type="email"
-              name="email"
-              aria-label="Email address"
-              placeholder="john@gmail.com"
-              required
-            />
-            <Button highEmphasis loading={loading}>
-              {message}
-            </Button>
-          </div>
-          <div className="flex items-center justify-between">
-            <p className="text-neutral-600 dark:text-neutral-400">
-              {subscriberCount > 0
-                ? `${subscriberCount} Subscribers`
-                : `No Subscriber`}
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={handleSubmit}
+          aria-labelledby="newsletter-title"
+        >
+          <div className="field flex flex-col gap-2">
+            <label htmlFor="newsletter-email" className="font-medium">
+              Email address
+            </label>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <input
+                id="newsletter-email"
+                className="field-input sm:max-w-sm"
+                type="email"
+                name="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="john@example.com"
+                autoComplete="email"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="send"
+                required
+                data-error="newsletter-email-error"
+              />
+              <Button type="submit" highEmphasis loading={status === "loading"}>
+                Subscribe
+              </Button>
+            </div>
+            <p id="newsletter-email-error" className="field-error">
+              Enter a valid email address, for example john@example.com.
             </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p role="status" className="text-sm text-muted">
+              {STATUS_MESSAGES[status]}
+            </p>
+            {subscriberCount !== null && (
+              <p className="text-sm text-muted">
+                {subscriberCount > 0
+                  ? `${subscriberCount} subscribers`
+                  : "No subscribers yet"}
+              </p>
+            )}
           </div>
         </form>
       </div>
-    </div>
+    </section>
   );
 }
-
-export default Newsletter;

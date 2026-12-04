@@ -1,60 +1,87 @@
+import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
-import React from "react";
 import { Header } from "../components";
-import { getPosts } from "../data";
 import { Layout } from "../layouts";
-import { useState } from "react";
+import { getPosts } from "../data/blog/blog_data";
 
-function Blog({ posts }) {
+export default function Blog({ posts = [] }) {
   const [searchTerm, setSearchTerm] = useState("");
+  // Keeps typing responsive while the (possibly long) list re-filters.
+  const deferredSearchTerm = useDeferredValue(searchTerm);
 
-  const filteredBlogPosts = posts.filter((post) =>
-    post.node.title.toLowerCase().includes(searchTerm.toLowerCase())
+  const sortedPosts = useMemo(
+    () =>
+      [...posts].sort(
+        (a, b) =>
+          new Date(b.node.createdAt ?? 0).getTime() -
+          new Date(a.node.createdAt ?? 0).getTime()
+      ),
+    [posts]
   );
+
+  const filteredPosts = useMemo(() => {
+    const query = deferredSearchTerm.trim().toLowerCase();
+    if (!query) return sortedPosts;
+
+    return sortedPosts.filter(({ node }) =>
+      `${node.title} ${node.metaDescription ?? ""}`.toLowerCase().includes(query)
+    );
+  }, [sortedPosts, deferredSearchTerm]);
+
   return (
     <Layout
-      title="Blog - Subash Chaudhary"
-      description="Want to know advanced topics on Front-end development? You are in the right place. You can find different blogs covering advanced topics on front-end development."
+      title="Blog — Subhash Chaudhary"
+      description="Want to know advanced topics on front-end development? You are in the right place. You can find different blogs covering advanced topics on front-end development."
     >
       <Header
         title="Blogs"
-        paragraphs="Explore a diverse array of programming-related topics through my collection of blogs. Delve into the intricacies of front-end development, discover insights on UI designs, and navigate the ever-evolving landscape of technology. Engage with thought-provoking content that transcends conventional boundaries, fostering a deeper understanding of the programming realm."
-        searchbar={{ placeholder: "Search Blogs..." }}
-        changeSearch={(search) => setSearchTerm(search)}
+        paragraphs="Explore a diverse array of programming-related topics through my collection of blogs. Delve into the intricacies of front-end development, discover insights on UI design, and navigate the ever-evolving landscape of technology."
+        searchbar={{ placeholder: "Search blogs…" }}
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
       />
-      <div className="py-20 max-w-custom space-y-10 md:space-y-20">
-        <div className="flex flex-col gap-10">
-          <h1>All Blog Posts</h1>
-          <div className="flex flex-col gap-2">
-            {filteredBlogPosts
-              .map((post, index) => (
-                <Link key={index} href={`/blog/${post.node.slug}`} passHref>
-                  <div className="glass glass-edge glass-hover sheen p-4 sm:p-8 rounded-[20px] cursor-pointer ">
-                    <span className="md:text-xl font-bold">
-                      {post.node.title}
-                    </span>
-                    <p className="mt-2 text-neutral-600 dark:text-neutral-400">
-                      {post.node.metaDescription}
-                    </p>
-                  </div>
-                </Link>
-              ))
-              .reverse()}
-            {!filteredBlogPosts.length && <p>No posts found.</p>}
-          </div>
+
+      <div className="shell flex flex-col gap-10 py-20">
+        <div className="flex flex-col gap-2">
+          <h2>All blog posts</h2>
+          <p role="status" className="text-sm text-muted">
+            {filteredPosts.length} of {sortedPosts.length} posts
+          </p>
         </div>
+
+        {filteredPosts.length > 0 ? (
+          <ul role="list" className="flex flex-col gap-3">
+            {filteredPosts.map(({ node }) => (
+              <li key={node.slug}>
+                <Link
+                  href={`/blog/${node.slug}`}
+                  className="card flex flex-col gap-2 p-4 transition-colors hover:border-accent sm:p-8"
+                >
+                  <h3 className="text-xl font-bold">{node.title}</h3>
+                  {node.metaDescription && (
+                    <p className="text-muted">{node.metaDescription}</p>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted">
+            {sortedPosts.length === 0
+              ? "No posts are available right now. Please check back soon."
+              : `No posts match “${deferredSearchTerm}”. Try a different search.`}
+          </p>
+        )}
       </div>
     </Layout>
   );
 }
 
-export default Blog;
-
 export async function getStaticProps() {
-  const posts = (await getPosts()) || [];
+  const posts = await getPosts();
+
   return {
-    props: {
-      posts: posts,
-    },
+    props: { posts },
+    revalidate: 600,
   };
 }

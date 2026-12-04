@@ -1,29 +1,75 @@
-import React from "react";
 import { CgArrowLongRight } from "react-icons/cg";
-import { RiLoader3Fill } from "react-icons/ri";
+import { cn } from "../utils/cn";
 
-function Button(props) {
-  const { highEmphasis, onClick, loading, children } = props;
+const emphasisStyles =
+  "bg-accent text-accent-contrast rounded-sm uppercase tracking-wide hover:opacity-90 disabled:opacity-50";
+
+const quietStyles = "text-accent hover:opacity-80 underline-offset-4";
+
+/**
+ * Renders a real <button> by default and a real <a> when `href` is given, so the
+ * element always carries the right role, keyboard behaviour and accessible name.
+ * Pass `type="submit"` for buttons that submit a form (the default is "button").
+ */
+export default function Button({
+  children,
+  onClick,
+  loading = false,
+  highEmphasis = false,
+  type = "button",
+  href,
+  external = false,
+  className,
+  disabled = false,
+  ...props
+}) {
+  const classes = cn(
+    "button-base group",
+    highEmphasis ? emphasisStyles : quietStyles,
+    loading && "cursor-progress",
+    className
+  );
+
+  const content = (
+    <>
+      <span>{children}</span>
+      {loading ? (
+        <progress className="spinner" aria-label="Loading" />
+      ) : (
+        !highEmphasis && (
+          <CgArrowLongRight
+            aria-hidden="true"
+            className="mt-0.5 transition-transform group-hover:translate-x-0.5"
+          />
+        )
+      )}
+    </>
+  );
+
+  if (href) {
+    return (
+      <a
+        href={href}
+        className={classes}
+        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        {...props}
+      >
+        {content}
+        {external && <span className="sr-only"> (opens in a new tab)</span>}
+      </a>
+    );
+  }
+
   return (
     <button
-      disabled={loading ? true : false}
-      className={`group relative inline-flex items-center justify-center gap-3 ${
-        highEmphasis
-          ? "btn-glass sheen rounded-full px-6 py-3 uppercase tracking-wider font-bold text-white text-xl dark:text-black"
-          : "btn-ghost rounded-full px-5 py-3 font-semibold text-accent dark:text-accent_dark"
-      }`}
+      type={type}
       onClick={onClick}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={classes}
+      {...props}
     >
-      <div className=" w-full h-full flex gap-2 items-center justify-center">
-        <span>{children}</span>
-        {loading == true && <RiLoader3Fill className="animate-spin icon" />}
-      </div>
-
-      {!highEmphasis && (
-        <CgArrowLongRight className="mt-1 group-hover:ml-1 transition-all" />
-      )}
+      {content}
     </button>
   );
 }
-
-export default Button;

@@ -1,117 +1,102 @@
-// import cn from 'classnames';
+import { useRef, useState } from "react";
 import Link from "next/link";
-import useDelayedRender from "use-delayed-render";
-import { useState, useEffect } from "react";
-import styles from "../styles/mobile-menu.module.css";
+import { useRouter } from "next/router";
+import { navLinks, isCurrentPath } from "../constants/navigation";
 
+/**
+ * Mobile navigation built on the native <dialog> element: the browser handles
+ * focus trapping, inertness of the page behind the menu, Escape and focus
+ * restoration, so no hand-rolled focus management is needed.
+ */
 export default function MobileMenu() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { mounted: isMenuMounted, rendered: isMenuRendered } = useDelayedRender(
-    isMenuOpen,
-    {
-      enterDelay: 20,
-      exitDelay: 300,
-    }
-  );
+  const dialogRef = useRef(null);
+  const closeButtonRef = useRef(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const { asPath } = useRouter();
 
-  function toggleMenu() {
-    if (isMenuOpen) {
-      setIsMenuOpen(false);
-      document.body.style.overflow = "";
-    } else {
-      setIsMenuOpen(true);
-      document.body.style.overflow = "hidden";
+  const openMenu = () => {
+    if (!dialogRef.current?.open) {
+      dialogRef.current?.showModal();
+      setIsOpen(true);
+      // Move focus into the dialog (the browser restores it on close).
+      requestAnimationFrame(() => closeButtonRef.current?.focus());
     }
-  }
+  };
 
-  useEffect(() => {
-    return function cleanup() {
-      document.body.style.overflow = "";
-    };
-  }, []);
+  const closeMenu = () => dialogRef.current?.close();
 
   return (
     <>
       <button
-        className={`${styles.burger} visible md:hidden`}
-        aria-label="Toggle menu"
         type="button"
-        onClick={toggleMenu}
+        onClick={openMenu}
+        aria-label="Open navigation menu"
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        aria-controls="mobile-menu"
+        className="grid size-11 place-items-center rounded-md text-ink md:hidden"
       >
-        <MenuIcon data-hide={isMenuOpen} />
-        <CrossIcon data-hide={!isMenuOpen} />
+        <MenuIcon />
       </button>
-      {isMenuMounted && (
-        <ul
-          className={`
-            ${styles.menu}
-            glass glass-strong flex flex-col fixed gap-3
-            ${isMenuRendered && styles.menuRendered}
-          `}
-        >
-          <li
-            className="glass glass-edge glass-hover rounded-2xl text-sm font-semibold"
-            style={{ transitionDelay: "150ms" }}
-          >
-            <Link href="/" className="flex w-auto px-5 py-4">
-              Home
-            </Link>
-          </li>
-          <li
-            className="glass glass-edge glass-hover rounded-2xl text-sm font-semibold"
-            style={{ transitionDelay: "175ms" }}
-          >
-            <Link href="/blog" className="flex w-auto px-5 py-4">
-              Blog
-            </Link>
-          </li>
-          <li
-            className="glass glass-edge glass-hover rounded-2xl text-sm font-semibold"
-            style={{ transitionDelay: "200ms" }}
-          >
-            <Link href="/about" className="flex w-auto px-5 py-4">
-              About
-            </Link>
-          </li>
-          <li
-            className="glass glass-edge glass-hover rounded-2xl text-sm font-semibold"
-            style={{ transitionDelay: "250ms" }}
-          >
-            <Link href="/contact" className="flex w-auto px-5 py-4">
-              Contact
-            </Link>
-          </li>
-          <li
-            className="glass glass-edge glass-hover rounded-2xl text-sm font-semibold"
-            style={{ transitionDelay: "275ms" }}
-          >
-            <Link href="/privacy-policy" className="flex w-auto px-5 py-4">
-              Privacy policy
-            </Link>
-          </li>
-          <li
-            className="glass glass-edge glass-hover rounded-2xl text-sm font-semibold"
-            style={{ transitionDelay: "300ms" }}
-          >
-            <Link href="/my-projects" className="flex w-auto px-5 py-4">
-              Projects
-            </Link>
-          </li>
-        </ul>
-      )}
+
+      <dialog
+        ref={dialogRef}
+        id="mobile-menu"
+        className="mobile-menu"
+        aria-labelledby="mobile-menu-title"
+        onClose={() => setIsOpen(false)}
+      >
+        <div className="shell flex min-h-dvh flex-col gap-8 py-6">
+          <div className="flex items-center justify-between">
+            <h2 id="mobile-menu-title" className="text-subsection">
+              Menu
+            </h2>
+            <button
+              ref={closeButtonRef}
+              type="button"
+              onClick={closeMenu}
+              aria-label="Close navigation menu"
+              className="grid size-11 place-items-center rounded-md text-ink hover:bg-field"
+            >
+              <CrossIcon />
+            </button>
+          </div>
+
+          <nav aria-label="Mobile">
+            <ul role="list" className="flex flex-col">
+              {navLinks.map(({ href, label }) => {
+                const current = isCurrentPath(asPath, href);
+                return (
+                  <li key={href} className="border-b border-line">
+                    <Link
+                      href={href}
+                      aria-current={current ? "page" : undefined}
+                      onClick={closeMenu}
+                      className={`flex min-h-12 items-center py-3 font-semibold ${current ? "text-accent" : "text-ink"
+                        }`}
+                    >
+                      {label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
+      </dialog>
     </>
   );
 }
 
-function MenuIcon(props) {
+function MenuIcon() {
   return (
     <svg
-      className="w-7 h-7 absolute"
+      aria-hidden="true"
+      className="size-7"
       width="20"
       height="20"
       viewBox="0 0 20 20"
       fill="none"
-      {...props}
     >
       <path
         d="M2.5 7.5H17.5"
@@ -131,10 +116,11 @@ function MenuIcon(props) {
   );
 }
 
-function CrossIcon(props) {
+function CrossIcon() {
   return (
     <svg
-      className="w-7 h-7 absolute"
+      aria-hidden="true"
+      className="size-7"
       viewBox="0 0 24 24"
       width="24"
       height="24"
@@ -143,8 +129,6 @@ function CrossIcon(props) {
       strokeLinecap="round"
       strokeLinejoin="round"
       fill="none"
-      shapeRendering="geometricPrecision"
-      {...props}
     >
       <path d="M18 6L6 18" />
       <path d="M6 6l12 12" />

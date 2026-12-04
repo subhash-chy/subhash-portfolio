@@ -1,23 +1,27 @@
-import React from "react";
-
-const ChipIcon = (props) => {
-  const {
-    link,
-    iconPath,
-    width = 30,
-    height = 30,
-    label = "icon",
-  } = props;
-
+export default function ChipIcon({
+  link,
+  iconPath,
+  width = 30,
+  height = 30,
+  label = "icon",
+}) {
   return (
-    <div className="flex items-center justify-between px-4 py-5 glass glass-edge glass-hover rounded-2xl">
-      <a href={link} target="_blank" rel="noopener noreferrer">
-        <svg width={width} height={height} role="img" aria-label={label}>
-          <use width={width} height={height} href={iconPath} />
-        </svg>
-      </a>
-    </div>
+    <a
+      href={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="card inline-flex min-h-11 items-center justify-center px-3 py-2 transition-colors hover:border-accent"
+    >
+      <svg
+        width={width}
+        height={height}
+        role="img"
+        aria-label={label}
+        focusable="false"
+      >
+        <use width={width} height={height} href={iconPath} />
+      </svg>
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
   );
-};
-
-export default ChipIcon;
+}

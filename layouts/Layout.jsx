@@ -1,70 +1,65 @@
 import Head from "next/head";
-import { Footer, Navbar } from "../components";
 import { useRouter } from "next/router";
+import { Footer, Navbar } from "../components";
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  absoluteUrl,
+} from "../lib/site";
+import { toIsoString } from "../lib/date";
 
-const SITE_URL = "https://www.chaudharysubash.com.np";
-
-function Layout(props) {
+export default function Layout({
+  children,
+  title = SITE_TITLE,
+  description = SITE_DESCRIPTION,
+  image = DEFAULT_OG_IMAGE,
+  type = "website",
+  date,
+  ...rest
+}) {
   const router = useRouter();
-  const { children, ...customMetaData } = props;
-
-  const metaData = {
-    title: "Subash Chaudhary - Blogger, Front-End developer.",
-    description: `Front-end developer, JavaScript enthusiast, and course creator.`,
-    image: "/profile-pic.png",
-    type: "website",
-    ...customMetaData,
-  };
+  const path = router.asPath.split("?")[0].split("#")[0];
+  const canonicalUrl = absoluteUrl(path === "/" ? "" : path);
+  const ogImage = /^https?:\/\//.test(image) ? image : absoluteUrl(image);
+  const publishedTime = toIsoString(date);
 
   return (
     <>
       <Head>
-        <title>{metaData.title}</title>
-        <link rel="icon" href="/favicon.ico" />
+        <title>{title}</title>
+        <meta name="description" content={description} />
         <meta name="robots" content="follow, index" />
-        <meta content={metaData.description} name="description" />
-        <meta property="og:url" content={`${SITE_URL}${router.asPath}`} />
-        <link rel="canonical" href={`${SITE_URL}${router.asPath}`} />
-        <meta property="og:type" content={metaData.type} />
-        <meta property="og:site_name" content="Subash Chaudhary" />
-        <meta property="og:description" content={metaData.description} />
-        <meta property="og:title" content={metaData.title} />
-        <meta
-          property="og:image"
-          content={
-            metaData.image.startsWith("http")
-              ? metaData.image
-              : `${SITE_URL}${metaData.image}`
-          }
-        />
+        <link rel="canonical" href={canonicalUrl} />
+
+        <meta property="og:type" content={type} />
+        <meta property="og:site_name" content={SITE_NAME} />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:image" content={ogImage} />
+        <meta property="og:image:alt" content={`Portrait of ${SITE_NAME}`} />
+
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:site" content="@subash" />
-        <meta name="twitter:title" content={metaData.title} />
-        <meta name="twitter:description" content={metaData.description} />
-        <meta
-          name="twitter:image"
-          content={
-            metaData.image.startsWith("http")
-              ? metaData.image
-              : `${SITE_URL}${metaData.image}`
-          }
-        />
-        {metaData.date && (
-          <meta property="article:published_time" content={metaData.date} />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={ogImage} />
+
+        {publishedTime && (
+          <meta property="article:published_time" content={publishedTime} />
         )}
+        {rest.keywords && <meta name="keywords" content={rest.keywords} />}
       </Head>
-      <div className="flex min-h-screen flex-col">
-        <a href="#main-content" className="skip-nav">
-          Skip to content
-        </a>
-        <Navbar />
-        <main id="main-content" className="flex-1">
-          {children}
-        </main>
-        <Footer />
-      </div>
+
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+      <Navbar />
+      <main id="main-content" tabIndex={-1}>
+        {children}
+      </main>
+      <Footer />
     </>
   );
 }
-
-export default Layout;

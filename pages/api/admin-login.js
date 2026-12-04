@@ -3,24 +3,33 @@ import Iron from "@hapi/iron";
 import { setTokenCookie } from "../../lib/cookie";
 
 export default async function handler(req, res) {
-  try {
-    if (req.method !== "POST") return res.status(405).end();
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
 
-    // exchange the did from Magic for some user data
-    const did = req.headers.authorization.split("Bearer").pop().trim();
-    const magic = await Magic.init(process.env.MAGIC_SECRET_KEY);
+  const { MAGIC_SECRET_KEY, MAGIC_ENCRYPTION_SECRET } = process.env;
+
+  if (!MAGIC_SECRET_KEY || !MAGIC_ENCRYPTION_SECRET) {
+    return res.status(503).json({ error: "Admin login is not configured" });
+  }
+
+  try {
+    const did = req.headers.authorization?.split("Bearer").pop()?.trim();
+
+    if (!did) return res.status(401).json({ error: "Missing authorization token" });
+
+    // Exchange the DID from Magic for user metadata.
+    const magic = new Magic(MAGIC_SECRET_KEY);
     const user = await magic.users.getMetadataByToken(did);
 
-    // Author a couple of cookies to persist a user's session
-    const token = await Iron.seal(
-      user,
-      process.env.MAGIC_ENCRYPTION_SECRET,
-      Iron.defaults
-    );
+    // Persist the session in an encrypted, http-only cookie.
+    const token = await Iron.seal(user, MAGIC_ENCRYPTION_SECRET, Iron.defaults);
     setTokenCookie(res, token);
 
-    res.end();
+    return res.status(200).json({ ok: true });
   } catch (error) {
-    console.log("Error => ", error);
+    console.error("Admin login failed:", error);
+    return res.status(401).json({ error: "Could not verify the login token" });
   }
 }
