@@ -10,6 +10,7 @@ import { Layout } from "../../layouts";
 import { getPostDetails, getPosts } from "../../data/blog/blog_data";
 import { formatDate } from "../../lib/date";
 import rehypeCodeTitle from "../../lib/rehype-code-title";
+import remarkCodeTitle from "../../lib/remark-code-title";
 
 const COUNTABLE_CHARACTER = /\S/;
 
@@ -78,6 +79,7 @@ export async function getStaticProps({ params }) {
     serialize(content, {
       scope: frontMatter,
       mdxOptions: {
+        remarkPlugins: [remarkCodeTitle],
         rehypePlugins: [
           rehypeCodeTitle,
           [rehypePrism, { ignoreMissing: true }],
