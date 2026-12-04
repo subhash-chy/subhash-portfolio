@@ -1,56 +1,50 @@
-// Don't do ever slightest change in the file or it may throw error
+import { getPosts } from "../data/blog/blog_data";
+import { escapeXml } from "../lib/escape";
+import { SITE_URL } from "../lib/site";
 
-import { getPosts } from "../data";
+const STATIC_ROUTES = ["/", "/blog", "/about", "/contact", "/my-projects"];
 
-const EXTERNAL_DATA_URL = "https://www.chaudharysubash.com.np/blog";
-
-// The following commented is only note for creating sitemap using next-sitemap plugin
-// "postbuild": "cross-env next-sitemap --config next-sitemap.js"
-const createSitemap = (posts) => `
-        ${posts
-          .map((post) => {
-            return `
-                <url>
-                    <loc>${`${EXTERNAL_DATA_URL}/${post.node.slug}`}</loc>
-                    <lastmod>${post.node.updatedAt}</lastmod>
-                    <changefreq>daily</changefreq>
-                    <priority>0.9</priority>
-                </url>
-            `;
-          })
-          .join("")}
-    `;
-
-function sitemap() {
-  return null;
-}
+const toUrlEntry = ({ loc, lastmod, changefreq = "monthly", priority = 0.7 }) => `
+  <url>
+    <loc>${escapeXml(loc)}</loc>
+    ${lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : ""}
+    <changefreq>${changefreq}</changefreq>
+    <priority>${priority}</priority>
+  </url>`;
 
 export async function getServerSideProps({ res }) {
   const posts = await getPosts();
-  const sitemapXml = createSitemap(posts);
-  if (res) {
-    res.setHeader("Content-Type", "text/xml");
-    res.write(`<?xml version="1.0" encoding="UTF-8"?>
-      <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-      ${sitemapXml}
-      <url>
-        <loc>https://www.chaudharysubash.com.np</loc>
-        <lastmod>2022-01-01T03:32:34.84838+00:00</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>0.7</priority>
-    </url>
-      <url>
-        <loc>https://www.chaudharysubash.com.np/blog</loc>
-        <lastmod>2022-01-01T03:32:34.84838+00:00</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>0.7</priority>
-    </url>
-      </urlset>`);
-    res.end();
-  }
-  return {
-    props: {},
-  };
+
+  const staticEntries = STATIC_ROUTES.map((route) =>
+    toUrlEntry({
+      loc: `${SITE_URL}${route === "/" ? "" : route}`,
+      changefreq: route === "/" ? "monthly" : "weekly",
+      priority: route === "/" ? 1 : 0.7,
+    })
+  ).join("");
+
+  const postEntries = posts
+    .map(({ node }) =>
+      toUrlEntry({
+        loc: `${SITE_URL}/blog/${node.slug}`,
+        lastmod: node.updatedAt ?? node.createdAt,
+        changefreq: "daily",
+        priority: 0.9,
+      })
+    )
+    .join("");
+
+  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${staticEntries}${postEntries}
+</urlset>`;
+
+  res.setHeader("Content-Type", "application/xml; charset=utf-8");
+  res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+  res.end(sitemap);
+
+  return { props: {} };
 }
 
-export default sitemap;
+export default function Sitemap() {
+  return null;
+}

@@ -1,16 +1,121 @@
-# Visit my site <[here](https://subash-portfolio.vercel.app/)>
+# Subhash Chaudhary — Portfolio & Blog
 
-Use this open source code, modify it and make it your own.
+[Visit the live site](https://subash-portfolio.vercel.app/)
 
-### To run this site
+A personal portfolio and blog built with Next.js (Pages Router), React 19 and
+Tailwind CSS v4. The code is open source: use it, modify it and make it your own.
 
-- First, install all the dependencies, `yarn` or `npm i`.
-- Create **.env.local** file and add all the values of missing files from **.env.example**.
-- To run in dev mode run `yarn dev`.
-- For production build, run `yarn build` and then, `yarn start`.
-- If you deploy your site other than vercel, use `yarn add sharp` for image optimization.
+## Stack
 
-[Old Site ➡ ](https://chaudharysubash.vercel.app/)
+| Concern        | Tooling                                                              |
+| -------------- | -------------------------------------------------------------------- |
+| Framework      | Next.js 15 (Pages Router, SSG + ISR)                                 |
+| UI             | React 19                                                             |
+| Styling        | Tailwind CSS v4 with CSS design tokens (`light-dark()`, `@theme`)    |
+| Theming        | `next-themes` (system / light / dark)                                |
+| Content        | GraphCMS (GraphQL) + MDX via `next-mdx-remote`                       |
+| Newsletter     | Mailchimp API                                                        |
+| Admin login    | Magic (passwordless) + encrypted cookie session (`@hapi/iron`)        |
+| Email          | Nodemailer (Gmail SMTP)                                              |
 
-Just keeping this intact
-This site is made only to learn
+## Getting started
+
+```bash
+npm install
+cp .env.example .env.local   # fill in the values you need
+npm run dev                  # http://localhost:3000
+```
+
+Production build:
+
+```bash
+npm run build
+npm start
+```
+
+Linting:
+
+```bash
+npm run lint
+```
+
+If you deploy somewhere other than Vercel, `npm i sharp` enables image
+optimization.
+
+## Environment variables
+
+All variables are documented in `.env.example`. The ones that affect the UI:
+
+- `NEXT_PUBLIC_SITE_URL` — canonical URLs, Open Graph images and the sitemap.
+- `NEXT_PUBLIC_GOOGLE_ANALYTICS_TRACKING_ID` — analytics is skipped when empty.
+- `NEXT_PUBLIC_MAGIC_PUB_KEY`, `NEXT_PUBLIC_EMAIL` — admin sign-in.
+- `MAILCHIMP_*`, `GMAIL_*`, `MAGIC_*` — server-only integrations. Pages and API
+  routes degrade gracefully when they are missing.
+
+## Project structure
+
+```
+components/   UI building blocks (Button, Header, Navbar, MobileMenu, …)
+constants/    Navigation + social link definitions
+data/         CMS queries and static project data
+hooks/        useAuth, useSendMail
+layouts/      Page shell (metadata, skip link, landmarks)
+lib/          Site metadata, date formatting, escaping, cookies, analytics
+pages/        Routes, including /api handlers and /sitemap.xml
+styles/       Design tokens + Tailwind entry point
+```
+
+## Web-platform notes
+
+The refactor follows the
+[Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance)
+skill that ships in `.agents/skills`:
+
+- **One `<h1>` per page, real landmarks, skip link.** `header`/`nav`/`main`/
+  `footer` wrap every page, the current page is marked with `aria-current`, and
+  a “Skip to main content” link is the first tab stop.
+- **Native `<dialog>` mobile menu.** Focus trapping, Escape, inertness of the
+  page behind the overlay and focus restoration are all handled by the browser —
+  there is no custom focus trap, scroll lock or animation library.
+- **Design tokens instead of duplicated `dark:` utilities.** Semantic tokens live
+  in `styles/globals.css` and use `light-dark()`, so colors follow the OS
+  preference even before JavaScript runs; `next-themes` then applies an explicit
+  override through the `color-scheme` property.
+- **Fluid typography.** Font sizes use `clamp()` with font-relative bounds, text
+  is sized in `rem`, and line lengths are capped for readability.
+- **Form feedback on interaction.** Validation messages appear through CSS
+  `:user-invalid` only after the user leaves a field, while a small observer
+  mirrors the state to `aria-invalid`/`aria-describedby` and announces messages
+  through one polite live region.
+- **No click-handling `<div>`s.** Buttons are `<button>`, navigation and project
+  cards are links, external links announce that they open a new tab, and icon-only
+  controls have accessible names.
+- **Image priority.** The hero portrait is the LCP image: it is preloaded,
+  `fetchPriority="high"`, sized and served as AVIF/WebP by `next/image`.
+- **Motion and contrast.** Every animation respects `prefers-reduced-motion`,
+  focus styles use `:focus-visible` with a 3:1+ outline, and form borders meet
+  the 3:1 non-text contrast requirement.
+- **Security.** User input is escaped before it is interpolated into email HTML,
+  API routes validate methods/payloads, the admin session cookie is http-only and
+  same-site, and `X-Content-Type-Options` / `Referrer-Policy` /
+  `Permissions-Policy` headers are set in `next.config.js`.
+- **Resilient content.** CMS and Mailchimp failures resolve to empty states
+  instead of breaking a build or a page.
+
+### Browser support
+
+The site targets **Baseline Widely available** features and uses progressive
+enhancement for newer ones:
+
+- `light-dark()` and `color-scheme` degrade to the system preference; without
+  JavaScript the site still renders in the user's OS color scheme.
+- The mobile menu is a `<dialog>` opened from a `<button>`; browsers without
+  `<dialog>` support show the inline desktop navigation at wide viewports.
+- `:user-invalid` styling falls back to no inline error text on very old
+  browsers, where native validation messages are still announced.
+
+## Revalidation
+
+`/api/webhook?secret=…` revalidates `/blog` and the changed post. Send a POST
+request from the CMS webhook with `GRAPHCMS_WEBHOOK_TOKEN` as the secret. Listing
+pages also revalidate on a timer (`revalidate` in `getStaticProps`).
