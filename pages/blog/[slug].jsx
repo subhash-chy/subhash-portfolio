@@ -54,7 +54,10 @@ export async function getStaticPaths() {
   const posts = await getPosts();
 
   return {
-    paths: posts.map(({ node: { slug } }) => ({ params: { slug } })),
+    paths: posts
+      .map(({ node }) => node?.slug)
+      .filter(Boolean)
+      .map((slug) => ({ params: { slug } })),
     fallback: "blocking",
   };
 }
@@ -70,12 +73,14 @@ export async function getStaticProps({ params }) {
   const { content, data: frontMatter } = matter(post.markdown);
 
   const [mdxSource, posts] = await Promise.all([
+    // A single post with unusual MDX should 404 (and retry later) rather than
+    // fail the whole deploy, which is what an uncaught serialize error does.
     serialize(content, {
       scope: frontMatter,
       mdxOptions: {
         rehypePlugins: [
           rehypeCodeTitle,
-          rehypePrism,
+          [rehypePrism, { ignoreMissing: true }],
           rehypeSlug,
           [
             rehypeAutolinkHeadings,
@@ -89,9 +94,18 @@ export async function getStaticProps({ params }) {
           ],
         ],
       },
+    }).catch((error) => {
+      console.warn(
+        `[blog] Could not compile "${params.slug}": ${error.message}`
+      );
+      return null;
     }),
     getPosts(),
   ]);
+
+  if (!mdxSource) {
+    return { notFound: true, revalidate: 60 };
+  }
 
   return {
     props: {

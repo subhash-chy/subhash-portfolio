@@ -67,7 +67,12 @@ const POST_DETAILS_QUERY = gql`
 export const getPosts = async () => {
   try {
     const result = await client.request(POSTS_QUERY);
-    return result?.postsConnection?.edges ?? [];
+    const edges = result?.postsConnection?.edges;
+
+    // A malformed edge should be skipped rather than crash a page render.
+    return Array.isArray(edges)
+      ? edges.filter((edge) => Boolean(edge?.node?.slug))
+      : [];
   } catch (error) {
     console.warn(`[blog] Could not load posts: ${error.message}`);
     return [];
