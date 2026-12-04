@@ -4,7 +4,7 @@
   "private": true,
   "description": "Personal portfolio and blog of Subhash Chaudhary, built with Next.js and Tailwind CSS.",
   "engines": {
-    "node": ">=18.18.0"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "next dev",
