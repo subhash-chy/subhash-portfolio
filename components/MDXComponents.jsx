@@ -65,10 +65,28 @@ const CustomInfo = ({ title, danger, warning, children }) => {
 const MDXComponents = {
   img: CustomImage,
   a: CustomLink,
-  h1: (props) => <h1 className="relative mt-10 first:mt-0" {...props} />,
-  h2: (props) => <h2 className="relative mt-10" {...props} />,
-  h3: (props) => <h3 className="relative mt-10" {...props} />,
-  h4: (props) => <h4 className="relative mt-8" {...props} />,
+  // MDX passes the heading's text as children, which these wrappers must
+  // forward for the headings to stay accessible (and for rehype-slug ids).
+  h1: ({ children, ...props }) => (
+    <h1 className="relative mt-10 first:mt-0" {...props}>
+      {children}
+    </h1>
+  ),
+  h2: ({ children, ...props }) => (
+    <h2 className="relative mt-10" {...props}>
+      {children}
+    </h2>
+  ),
+  h3: ({ children, ...props }) => (
+    <h3 className="relative mt-10" {...props}>
+      {children}
+    </h3>
+  ),
+  h4: ({ children, ...props }) => (
+    <h4 className="relative mt-8" {...props}>
+      {children}
+    </h4>
+  ),
   p: (props) => <p className="my-5" {...props} />,
   ul: (props) => <ul className="my-5 space-y-2" {...props} />,
   ol: (props) => <ol className="my-5 list-decimal space-y-2 ps-5" {...props} />,
