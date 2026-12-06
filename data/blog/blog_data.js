@@ -64,29 +64,40 @@ const POST_DETAILS_QUERY = gql`
   }
 `;
 
-export const getPosts = async () => {
+/** Runs a CMS query, degrading to `fallback` with one warning on any failure. */
+const safely = async (scope, request, fallback) => {
   try {
-    const result = await client.request(POSTS_QUERY);
-    const edges = result?.postsConnection?.edges;
-
-    // A malformed edge should be skipped rather than crash a page render.
-    return Array.isArray(edges)
-      ? edges.filter((edge) => Boolean(edge?.node?.slug))
-      : [];
+    return await request();
   } catch (error) {
-    console.warn(`[blog] Could not load posts: ${error.message}`);
-    return [];
+    console.warn(`[blog] ${scope}: ${error.message}`);
+    return fallback;
   }
 };
 
-export const getPostDetails = async (slug) => {
+export const getPosts = () =>
+  safely(
+    "Could not load posts",
+    async () => {
+      const result = await client.request(POSTS_QUERY);
+      const edges = result?.postsConnection?.edges;
+
+      // A malformed edge should be skipped rather than crash a page render.
+      return Array.isArray(edges)
+        ? edges.filter((edge) => Boolean(edge?.node?.slug))
+        : [];
+    },
+    []
+  );
+
+export const getPostDetails = (slug) => {
   if (!slug) return null;
 
-  try {
-    const result = await client.request(POST_DETAILS_QUERY, { slug });
-    return result?.post ?? null;
-  } catch (error) {
-    console.warn(`[blog] Could not load post "${slug}": ${error.message}`);
-    return null;
-  }
+  return safely(
+    `Could not load post "${slug}"`,
+    async () => {
+      const result = await client.request(POST_DETAILS_QUERY, { slug });
+      return result?.post ?? null;
+    },
+    null
+  );
 };

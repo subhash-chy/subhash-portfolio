@@ -4,18 +4,39 @@ import { Header } from "../components";
 import { Layout } from "../layouts";
 import { getPosts } from "../data/blog/blog_data";
 
+const byNewestFirst = (a, b) =>
+  new Date(b.node.createdAt ?? 0).getTime() - new Date(a.node.createdAt ?? 0).getTime();
+
+const matchesQuery = (node, query) =>
+  `${node.title} ${node.metaDescription ?? ""}`.toLowerCase().includes(query);
+
+const PostCard = ({ node }) => (
+  <li>
+    <Link
+      href={`/blog/${node.slug}`}
+      className="card flex flex-col gap-2 p-4 transition-colors hover:border-accent sm:p-8"
+    >
+      <h3 className="text-xl font-bold">{node.title}</h3>
+      {node.metaDescription && <p className="text-muted">{node.metaDescription}</p>}
+    </Link>
+  </li>
+);
+
+const EmptyState = ({ total, query }) => (
+  <p className="text-muted">
+    {total === 0
+      ? "No posts are available right now. Please check back soon."
+      : `No posts match “${query}”. Try a different search.`}
+  </p>
+);
+
 export default function Blog({ posts = [] }) {
   const [searchTerm, setSearchTerm] = useState("");
   // Keeps typing responsive while the (possibly long) list re-filters.
   const deferredSearchTerm = useDeferredValue(searchTerm);
 
   const sortedPosts = useMemo(
-    () =>
-      [...posts].sort(
-        (a, b) =>
-          new Date(b.node.createdAt ?? 0).getTime() -
-          new Date(a.node.createdAt ?? 0).getTime()
-      ),
+    () => [...posts].sort(byNewestFirst),
     [posts]
   );
 
@@ -23,9 +44,7 @@ export default function Blog({ posts = [] }) {
     const query = deferredSearchTerm.trim().toLowerCase();
     if (!query) return sortedPosts;
 
-    return sortedPosts.filter(({ node }) =>
-      `${node.title} ${node.metaDescription ?? ""}`.toLowerCase().includes(query)
-    );
+    return sortedPosts.filter(({ node }) => matchesQuery(node, query));
   }, [sortedPosts, deferredSearchTerm]);
 
   return (
@@ -52,25 +71,11 @@ export default function Blog({ posts = [] }) {
         {filteredPosts.length > 0 ? (
           <ul role="list" className="flex flex-col gap-3">
             {filteredPosts.map(({ node }) => (
-              <li key={node.slug}>
-                <Link
-                  href={`/blog/${node.slug}`}
-                  className="card flex flex-col gap-2 p-4 transition-colors hover:border-accent sm:p-8"
-                >
-                  <h3 className="text-xl font-bold">{node.title}</h3>
-                  {node.metaDescription && (
-                    <p className="text-muted">{node.metaDescription}</p>
-                  )}
-                </Link>
-              </li>
+              <PostCard key={node.slug} node={node} />
             ))}
           </ul>
         ) : (
-          <p className="text-muted">
-            {sortedPosts.length === 0
-              ? "No posts are available right now. Please check back soon."
-              : `No posts match “${deferredSearchTerm}”. Try a different search.`}
-          </p>
+          <EmptyState total={sortedPosts.length} query={deferredSearchTerm} />
         )}
       </div>
     </Layout>
