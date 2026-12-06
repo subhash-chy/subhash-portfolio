@@ -93,6 +93,9 @@ const config = [
       "@typescript-eslint/no-unsafe-argument": "error",
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
+      // Flags any use of an API whose declaration carries `@deprecated`, the
+      // same signal the editor shows as a strikethrough.
+      "@typescript-eslint/no-deprecated": "error",
       // TypeScript already enforces unused symbols, including type-only ones.
       "no-unused-vars": "off",
       "@typescript-eslint/no-unused-vars": [
