@@ -1,11 +1,9 @@
 import Iron from "@hapi/iron";
+import { allowMethod } from "../../lib/api";
 import { getAuthToken } from "../../lib/cookie";
 
 export default async function handler(req, res) {
-  if (req.method !== "GET") {
-    res.setHeader("Allow", "GET");
-    return res.status(405).json({ error: "Method not allowed" });
-  }
+  if (!allowMethod(req, res, "GET")) return;
 
   const token = getAuthToken(req.cookies);
 

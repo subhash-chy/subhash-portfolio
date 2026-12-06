@@ -13,11 +13,36 @@ import rehypeCodeTitle from "../../lib/rehype-code-title";
 import remarkCodeTitle from "../../lib/remark-code-title";
 
 const COUNTABLE_CHARACTER = /\S/;
+const WORDS_PER_MINUTE = 200;
 
 const getReadingTime = (markdown = "") => {
   const words = markdown.split(/\s+/).filter((word) => COUNTABLE_CHARACTER.test(word));
-  return Math.max(1, Math.ceil(words.length / 200));
+  return Math.max(1, Math.ceil(words.length / WORDS_PER_MINUTE));
 };
+
+const headingLinkProperties = {
+  className: ["heading-hook"],
+  "aria-hidden": "true",
+  tabIndex: -1,
+};
+
+const MDX_OPTIONS = {
+  mdxOptions: {
+    remarkPlugins: [remarkCodeTitle],
+    rehypePlugins: [
+      rehypeCodeTitle,
+      [rehypePrism, { ignoreMissing: true }],
+      rehypeSlug,
+      [rehypeAutolinkHeadings, { properties: headingLinkProperties }],
+    ],
+  },
+};
+
+const slugList = (posts) =>
+  posts
+    .map(({ node }) => node?.slug)
+    .filter(Boolean)
+    .map((slug) => ({ params: { slug } }));
 
 export default function BlogDetails({ post, source, posts }) {
   const { frontMatter, mdxSource } = source;
@@ -55,10 +80,7 @@ export async function getStaticPaths() {
   const posts = await getPosts();
 
   return {
-    paths: posts
-      .map(({ node }) => node?.slug)
-      .filter(Boolean)
-      .map((slug) => ({ params: { slug } })),
+    paths: slugList(posts),
     fallback: "blocking",
   };
 }
@@ -76,30 +98,8 @@ export async function getStaticProps({ params }) {
   const [mdxSource, posts] = await Promise.all([
     // A single post with unusual MDX should 404 (and retry later) rather than
     // fail the whole deploy, which is what an uncaught serialize error does.
-    serialize(content, {
-      scope: frontMatter,
-      mdxOptions: {
-        remarkPlugins: [remarkCodeTitle],
-        rehypePlugins: [
-          rehypeCodeTitle,
-          [rehypePrism, { ignoreMissing: true }],
-          rehypeSlug,
-          [
-            rehypeAutolinkHeadings,
-            {
-              properties: {
-                className: ["heading-hook"],
-                "aria-hidden": "true",
-                tabIndex: -1,
-              },
-            },
-          ],
-        ],
-      },
-    }).catch((error) => {
-      console.warn(
-        `[blog] Could not compile "${params.slug}": ${error.message}`
-      );
+    serialize(content, { scope: frontMatter, ...MDX_OPTIONS }).catch((error) => {
+      console.warn(`[blog] Could not compile "${params.slug}": ${error.message}`);
       return null;
     }),
     getPosts(),

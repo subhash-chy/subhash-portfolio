@@ -3,6 +3,77 @@ import { FiSearch } from "react-icons/fi";
 import Button from "./Button";
 import { cn } from "../utils/cn";
 
+const ProfilePhoto = () => (
+  <div className="relative size-32 justify-self-start overflow-hidden rounded-full md:order-2 md:col-span-3 md:justify-self-end">
+    <Image
+      src="/profile-pic.png"
+      alt="Subhash Chaudhary"
+      width={256}
+      height={256}
+      sizes="8rem"
+      priority
+      fetchPriority="high"
+      className="size-full object-cover"
+    />
+  </div>
+);
+
+/** Author line with optional avatar, publish date and reading time. */
+const PostByline = ({ author, authorPhoto, postCreatedDate, readTime }) => (
+  <div className="flex flex-col justify-between gap-4 text-sm md:flex-row md:items-center">
+    <div className="flex items-center gap-4">
+      {authorPhoto && (
+        <span className="relative block size-10 overflow-hidden rounded-full">
+          <Image src={authorPhoto} alt="" fill sizes="2.5rem" className="object-cover" />
+        </span>
+      )}
+      <span>{author}</span>
+      {postCreatedDate && (
+        <>
+          <span aria-hidden="true">·</span>
+          <time>{postCreatedDate}</time>
+        </>
+      )}
+    </div>
+    {readTime > 0 && <p>{readTime} min read</p>}
+  </div>
+);
+
+const HeaderButton = ({ title, ...props }) => (
+  <div>
+    <Button {...props}>{title}</Button>
+  </div>
+);
+
+const BlogSearch = ({ placeholder, searchValue, onSearchChange }) => (
+  <search className="max-w-xl">
+    <div className="flex items-center gap-2 rounded-md border border-line-strong bg-surface px-3 focus-within:border-accent">
+      <label htmlFor="blog-search" className="sr-only">
+        Search blog posts
+      </label>
+      <input
+        id="blog-search"
+        type="search"
+        name="q"
+        value={searchValue}
+        onChange={(event) => onSearchChange?.(event.target.value)}
+        placeholder={placeholder}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        enterKeyHint="search"
+        className="min-h-12 w-full bg-transparent py-2 text-ink placeholder:text-muted"
+      />
+      <FiSearch aria-hidden="true" className="size-5 shrink-0 text-muted" />
+    </div>
+  </search>
+);
+
+/** Title size differs between the home hero and every other page. */
+const titleClass = (variant) =>
+  variant === "hero" ? "text-hero" : "text-title";
+
 /**
  * Page-level hero. Renders the single <h1> of each page.
  */
@@ -24,99 +95,32 @@ export default function Header({
   return (
     <section className="bg-band">
       <div className="shell grid grid-cols-1 gap-6 pb-20 pt-6 md:grid-cols-12 md:pt-10">
-        {image && (
-          <div className="relative size-32 justify-self-start overflow-hidden rounded-full md:order-2 md:col-span-3 md:justify-self-end">
-            <Image
-              src="/profile-pic.png"
-              alt="Subhash Chaudhary"
-              width={256}
-              height={256}
-              sizes="8rem"
-              priority
-              fetchPriority="high"
-              className="size-full object-cover"
-            />
-          </div>
-        )}
+        {image && <ProfilePhoto />}
 
         <div className={cn("md:order-1", image ? "md:col-span-9" : "md:col-span-12")}>
-          <h1
-            className={cn(
-              "mb-3 leading-tight",
-              variant === "hero" ? "text-hero" : "text-title"
-            )}
-          >
-            {title}
-          </h1>
+          <h1 className={cn("mb-3 leading-tight", titleClass(variant))}>{title}</h1>
 
           <div className="flex flex-col gap-5">
             {subtitle && <p className="text-muted">{subtitle}</p>}
-            {paragraphs && (
-              <p className="max-w-[65ch] text-muted">{paragraphs}</p>
-            )}
+            {paragraphs && <p className="max-w-[65ch] text-muted">{paragraphs}</p>}
 
             {author && (
-              <div className="flex flex-col justify-between gap-4 text-sm md:flex-row md:items-center">
-                <div className="flex items-center gap-4">
-                  {authorPhoto && (
-                    <span className="relative block size-10 overflow-hidden rounded-full">
-                      <Image
-                        src={authorPhoto}
-                        alt=""
-                        fill
-                        sizes="2.5rem"
-                        className="object-cover"
-                      />
-                    </span>
-                  )}
-                  <span>{author}</span>
-                  {postCreatedDate && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <time>{postCreatedDate}</time>
-                    </>
-                  )}
-                </div>
-                {readTime > 0 && <p>{readTime} min read</p>}
-              </div>
+              <PostByline
+                author={author}
+                authorPhoto={authorPhoto}
+                postCreatedDate={postCreatedDate}
+                readTime={readTime}
+              />
             )}
 
-            {button && (
-              <div>
-                <Button
-                  highEmphasis={button.highEmphasis}
-                  href={button.href}
-                  external={button.external}
-                  onClick={button.onClick}
-                >
-                  {button.title}
-                </Button>
-              </div>
-            )}
+            {button && <HeaderButton {...button} />}
 
             {searchbar && (
-              <search className="max-w-xl">
-                <div className="flex items-center gap-2 rounded-md border border-line-strong bg-surface px-3 focus-within:border-accent">
-                  <label htmlFor="blog-search" className="sr-only">
-                    Search blog posts
-                  </label>
-                  <input
-                    id="blog-search"
-                    type="search"
-                    name="q"
-                    value={searchValue}
-                    onChange={(event) => onSearchChange?.(event.target.value)}
-                    placeholder={searchbar.placeholder}
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    enterKeyHint="search"
-                    className="min-h-12 w-full bg-transparent py-2 text-ink placeholder:text-muted"
-                  />
-                  <FiSearch aria-hidden="true" className="size-5 shrink-0 text-muted" />
-                </div>
-              </search>
+              <BlogSearch
+                placeholder={searchbar.placeholder}
+                searchValue={searchValue}
+                onSearchChange={onSearchChange}
+              />
             )}
           </div>
         </div>

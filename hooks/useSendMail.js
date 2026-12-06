@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-const IDLE_LABEL = "Send Message";
+export const IDLE_LABEL = "Send Message";
 
 export const useSendMail = (resetFields) => {
   const [isLoading, setIsLoading] = useState(false);

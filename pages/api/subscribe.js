@@ -1,4 +1,5 @@
 import mailchimp from "@mailchimp/mailchimp_marketing";
+import { allowMethod, errorDetailOf, reportError } from "../../lib/api";
 import { isValidEmail } from "../../lib/escape";
 
 mailchimp.setConfig({
@@ -6,11 +7,14 @@ mailchimp.setConfig({
   server: process.env.MAILCHIMP_API_SERVER,
 });
 
+const isConfigured = () =>
+  Boolean(process.env.MAILCHIMP_API_KEY && process.env.MAILCHIMP_AUDIENCE_ID);
+
+const alreadySubscribed = (detail) =>
+  typeof detail === "string" && detail.includes("Member Exists");
+
 export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed" });
-  }
+  if (!allowMethod(req, res, "POST")) return;
 
   const email = String(req.body?.email ?? "").trim().toLowerCase();
 
@@ -18,17 +22,13 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "A valid email address is required" });
   }
 
-  if (!process.env.MAILCHIMP_API_KEY || !process.env.MAILCHIMP_AUDIENCE_ID) {
-    return res.status(503).json({ error: "Subscriptions are not configured" });
-  }
-
-  if (!process.env.MAILCHIMP_API_KEY || !process.env.MAILCHIMP_AUDIENCE_ID) {
-    return res
-      .status(200)
-      .json({ error: "Newsletter is not configured right now." });
+  if (!isConfigured()) {
+    return res.status(200).json({ error: "Newsletter is not configured right now." });
   }
 
   try {
+    // `addListMember` rejects with a plain object for some API errors, so the
+    // catch below reads the upstream detail rather than assuming an Error.
     await mailchimp.lists.addListMember(process.env.MAILCHIMP_AUDIENCE_ID, {
       email_address: email,
       status: "subscribed",
@@ -37,15 +37,17 @@ export default async function handler(req, res) {
     return res
       .status(201)
       .json({ error: "", message: "You have been subscribed successfully!" });
-  } catch (error) {
-    const detail = error.response?.body?.detail ?? error.message ?? String(error);
+  } catch (subscribeError) {
+    const detail = errorDetailOf(subscribeError);
 
     // Already-subscribed addresses are not an error for the person submitting.
-    if (typeof detail === "string" && detail.includes("Member Exists")) {
+    if (alreadySubscribed(detail)) {
       return res.status(200).json({ error: "", message: "You are already subscribed." });
     }
 
-    console.error("Mailchimp subscription failed:", detail);
-    return res.status(502).json({ error: "Subscription failed. Please try again later." });
+    reportError("Mailchimp subscription failed", subscribeError);
+    return res
+      .status(502)
+      .json({ error: "Subscription failed. Please try again later." });
   }
 }
