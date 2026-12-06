@@ -124,7 +124,7 @@ export default function Newsletter() {
 
         <form
           className="flex flex-col gap-4"
-          onSubmit={handleSubmit}
+          onSubmit={(event) => void handleSubmit(event)}
           aria-labelledby="newsletter-title"
         >
           <EmailField

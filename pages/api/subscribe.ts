@@ -25,12 +25,13 @@ export default async function handler(
 ) {
   if (!allowMethod(req, res, "POST")) return;
 
+  // Narrow the field itself rather than stringifying whatever was sent: a
+  // non-string would otherwise become "[object Object]".
   const body: unknown = req.body;
-  const submitted =
-    typeof body === "object" && body !== null && "email" in body
-      ? Reflect.get(body, "email")
-      : undefined;
-  const email = String(submitted ?? "").trim().toLowerCase();
+  const submitted: unknown =
+    typeof body === "object" && body !== null ? Reflect.get(body, "email") : undefined;
+  const email =
+    typeof submitted === "string" ? submitted.trim().toLowerCase() : "";
 
   if (!isValidEmail(email)) {
     return res.status(400).json({ error: "A valid email address is required" });

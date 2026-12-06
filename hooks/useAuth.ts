@@ -1,29 +1,5 @@
 import useSWR, { type KeyedMutator } from "swr";
-import type { MagicUserMetadata } from "@magic-sdk/admin";
-
-/** The session user shape the API returns, or null when signed out. */
-type SessionUser = Pick<
-  MagicUserMetadata,
-  "issuer" | "email" | "publicAddress"
-> | null;
-
-/** Keeps only the fields `SessionUser` declares; unknown keys are dropped. */
-const toSessionUser = (payload: unknown): SessionUser => {
-  if (typeof payload !== "object" || payload === null) return null;
-
-  const email: unknown = Reflect.get(payload, "email");
-  if (typeof email !== "string") return null;
-
-  const issuer: unknown = Reflect.get(payload, "issuer");
-  const publicAddress: unknown = Reflect.get(payload, "publicAddress");
-
-  return {
-    email,
-    issuer: typeof issuer === "string" ? issuer : null,
-    publicAddress:
-      typeof publicAddress === "string" ? publicAddress : null,
-  };
-};
+import { toSessionUser, type SessionUser } from "../lib/session";
 
 const fetcher = async (route: string): Promise<SessionUser> => {
   const response = await fetch(route);
@@ -44,7 +20,10 @@ interface AuthState {
 }
 
 export default function useAuth(): AuthState {
-  const { data: user, error, mutate } = useSWR<SessionUser>(
+  // Both type arguments are required: SWR defaults `Error` to `any`, which
+  // would leak into this hook's result. `unknown` keeps it honest — the value
+  // is only ever tested for truthiness here.
+  const { data: user, error, mutate } = useSWR<SessionUser, unknown>(
     "/api/admin-user",
     fetcher,
     { revalidateOnFocus: false, shouldRetryOnError: false }

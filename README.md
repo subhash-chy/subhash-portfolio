@@ -11,7 +11,7 @@ make it your own.
 | Concern        | Tooling                                                              |
 | -------------- | -------------------------------------------------------------------- |
 | Framework      | Next.js 15 (Pages Router, SSG + ISR)                                 |
-| Language       | TypeScript 5 (`strict`, no `any`, no type assertions)                |
+| Language       | TypeScript 5 (`strict`, `noUncheckedIndexedAccess`)                  |
 | UI             | React 19                                                             |
 | Styling        | Tailwind CSS v4 with CSS design tokens (`light-dark()`, `@theme`)    |
 | Theming        | `next-themes` (system / light / dark)                                |
@@ -41,6 +41,13 @@ Linting and type checking:
 npm run lint
 npm run typecheck
 ```
+
+The lint config is type-aware and enforces the same rules as the compiler:
+`no-explicit-any`, the `no-unsafe-*` family, and `no-non-null-assertion` are
+errors, so an `any` arriving from a dependency is caught as well as one written
+by hand. Data from outside the program (`fetch` bodies, `Response.json()`,
+unsealed cookies, `Iron`/Mailchimp payloads) is narrowed by the guards in
+`lib/` rather than asserted.
 
 If you deploy somewhere other than Vercel, `npm i sharp` enables image
 optimization.

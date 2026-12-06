@@ -109,7 +109,9 @@ const heading = (Tag: ElementType, className: string) => {
       {children}
     </Tag>
   );
-  Heading.displayName = `MDXHeading(${Tag})`;
+  // `Tag` may be a component rather than an intrinsic string tag, so the name
+  // falls back to a generic label instead of interpolating the value itself.
+  Heading.displayName = `MDXHeading(${typeof Tag === "string" ? Tag : "Component"})`;
   return Heading;
 };
 

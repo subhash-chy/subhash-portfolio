@@ -31,7 +31,7 @@ const config = [
     ],
   },
   js.configs.recommended,
-  ...tseslint.configs.recommended,
+  ...tseslint.configs.recommendedTypeChecked,
   {
     name: "next/recommended",
     plugins: { "@next/next": nextPlugin },
@@ -52,6 +52,10 @@ const config = [
       },
       parserOptions: {
         ecmaFeatures: { jsx: true },
+        // Type-aware linting: lets `no-unsafe-*` see the real inferred types
+        // instead of treating every value as `any`.
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
       },
     },
     plugins: {
@@ -79,6 +83,16 @@ const config = [
       "react/no-unknown-property": "off",
       "react/jsx-no-target-blank": "off",
       "import/no-anonymous-default-export": "warn",
+
+      // Part of the strict-TS baseline: an `any` that leaks in from a
+      // dependency is as dangerous as one written by hand.
+      "@typescript-eslint/no-unsafe-assignment": "error",
+      "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unsafe-member-access": "error",
+      "@typescript-eslint/no-unsafe-return": "error",
+      "@typescript-eslint/no-unsafe-argument": "error",
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-non-null-assertion": "error",
       // TypeScript already enforces unused symbols, including type-only ones.
       "no-unused-vars": "off",
       "@typescript-eslint/no-unused-vars": [
@@ -99,9 +113,20 @@ const config = [
     },
   },
   {
-    // Config files run in Node and are intentionally untyped CommonJS.
-    files: ["*.config.js", "eslint.config.mjs"],
+    // Next.js only declares an async `GetServerSideProps`, so a handler that
+    // returns a plain object must still be `async` — no `await` is required.
+    files: ["pages/**/*.tsx"],
     rules: {
+      "@typescript-eslint/require-await": "off",
+    },
+  },
+  {
+    // Config files run in Node and are intentionally untyped CommonJS, and are
+    // outside the tsconfig program, so type-aware rules cannot apply to them.
+    files: ["*.config.js", "eslint.config.mjs"],
+    ...tseslint.configs.disableTypeChecked,
+    rules: {
+      ...tseslint.configs.disableTypeChecked.rules,
       "@typescript-eslint/no-require-imports": "off",
     },
   },

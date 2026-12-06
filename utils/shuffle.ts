@@ -2,10 +2,15 @@
 export const shuffle = <T>(array: T[]): T[] => {
   for (let i = array.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    // Both indexes are within bounds by construction (0 <= j <= i < length),
-    // which is why the non-null assertions are safe here.
-    const current = array[i]!;
-    array[i] = array[j]!;
+
+    // `noUncheckedIndexedAccess` widens both reads to `T | undefined`, so the
+    // swap is skipped rather than asserted: `i` and `j` are in bounds by
+    // construction, and the guard keeps that true without a non-null assertion.
+    const current = array[i];
+    const target = array[j];
+    if (current === undefined || target === undefined) continue;
+
+    array[i] = target;
     array[j] = current;
   }
 

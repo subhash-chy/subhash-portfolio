@@ -1,19 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { subscribersFrom } from "../lib/subscribers";
 import type { Subscriber } from "../types/domain";
-
-/** Accepts only the fields the table renders, so a bad payload cannot crash it. */
-const isSubscriber = (value: unknown): value is Subscriber =>
-  typeof value === "object" &&
-  value !== null &&
-  typeof Reflect.get(value, "email_address") === "string" &&
-  typeof Reflect.get(value, "id") === "string";
-
-const membersOf = (payload: unknown): Subscriber[] => {
-  if (typeof payload !== "object" || payload === null) return [];
-
-  const members: unknown = Reflect.get(payload, "members");
-  return Array.isArray(members) ? members.filter(isSubscriber) : [];
-};
 
 interface SubscribersState {
   members: Subscriber[];
@@ -33,7 +20,8 @@ export default function useSubscribers(isOwner: boolean): SubscribersState {
       const response = await fetch("/api/subscribers", { method: "GET" });
       if (!response.ok) throw new Error("Request failed");
 
-      setMembers(membersOf(await response.json()));
+      const payload: unknown = await response.json();
+      setMembers(subscribersFrom(payload));
       setError("");
     } catch (loadError) {
       console.error(loadError);
