@@ -7,7 +7,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@hapi/iron": "^7.0.0",
@@ -36,7 +37,13 @@
     "@eslint/js": "^9.39.5",
     "@next/eslint-plugin-next": "^15.5.29",
     "@tailwindcss/postcss": "^4.3.5",
+    "@types/cookie": "^0.6.0",
+    "@types/hast": "^3.0.5",
+    "@types/mailchimp__mailchimp_marketing": "^3.0.22",
+    "@types/mdast": "^4.0.4",
     "@types/node": "^22.15.0",
+    "@types/nodemailer": "^8.0.2",
+    "@types/nprogress": "^0.2.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.1.0",
     "eslint": "^9.39.5",
@@ -47,6 +54,8 @@
     "globals": "^14.0.0",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "unified": "^11.0.5"
   }
 }

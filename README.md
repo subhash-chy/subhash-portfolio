@@ -2,14 +2,16 @@
 
 [Visit the live site](https://subash-portfolio.vercel.app/)
 
-A personal portfolio and blog built with Next.js (Pages Router), React 19 and
-Tailwind CSS v4. The code is open source: use it, modify it and make it your own.
+A personal portfolio and blog built with Next.js (Pages Router), React 19,
+TypeScript and Tailwind CSS v4. The code is open source: use it, modify it and
+make it your own.
 
 ## Stack
 
 | Concern        | Tooling                                                              |
 | -------------- | -------------------------------------------------------------------- |
 | Framework      | Next.js 15 (Pages Router, SSG + ISR)                                 |
+| Language       | TypeScript 5 (`strict`, no `any`, no type assertions)                |
 | UI             | React 19                                                             |
 | Styling        | Tailwind CSS v4 with CSS design tokens (`light-dark()`, `@theme`)    |
 | Theming        | `next-themes` (system / light / dark)                                |
@@ -33,10 +35,11 @@ npm run build
 npm start
 ```
 
-Linting:
+Linting and type checking:
 
 ```bash
 npm run lint
+npm run typecheck
 ```
 
 If you deploy somewhere other than Vercel, `npm i sharp` enables image
@@ -58,12 +61,16 @@ All variables are documented in `.env.example`. The ones that affect the UI:
 components/   UI building blocks (Button, Header, Navbar, MobileMenu, …)
 constants/    Navigation + social link definitions
 data/         CMS queries and static project data
-hooks/        useAuth, useSendMail
+hooks/        useAuth, useSendMail, useSubscribers
 layouts/      Page shell (metadata, skip link, landmarks)
 lib/          Site metadata, date formatting, escaping, cookies, analytics
 pages/        Routes, including /api handlers and /sitemap.xml
 styles/       Design tokens + Tailwind entry point
+types/        Shared domain types (CMS post, project, subscriber, nav link)
 ```
+
+The three `*.config.js` files (`next`, `postcss`, `eslint`) stay JavaScript on
+purpose: Next.js does not load TypeScript configs.
 
 ## Web-platform notes
 
