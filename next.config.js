@@ -8,6 +8,7 @@ const nextConfig = {
       { protocol: "https", hostname: "media.graphassets.com" },
       { protocol: "https", hostname: "media.graphcms.com" },
       { protocol: "https", hostname: "images.pexels.com" },
+      { protocol: "https", hostname: "ap-northeast-1.graphassets.com" },
     ],
     formats: ["image/avif", "image/webp"],
     qualities: [70, 75],

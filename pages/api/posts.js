@@ -1,4 +1,4 @@
-import { getPosts } from "../../data";
+import { getPosts } from "../../data/blog/blog_data";
 
 export default async function handler(_, res) {
   try {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TiBeaker, TiInfo, TiWarning } from "react-icons/ti";
 import FeaturedPosts from "./FeaturedPosts";
+import Image from "next/image";
 
 const linkClass = "text-accent underline underline-offset-2 hover:opacity-80";
 
