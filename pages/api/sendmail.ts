@@ -6,8 +6,9 @@ import { escapeHtml, isValidEmail } from "../../lib/escape";
 const MAX_RECIPIENTS = 500;
 const FROM_NAME = "Subhash Chaudhary";
 
-const parseRecipients = (value: unknown): string[] =>
-  String(value ?? "")
+/** Splits the comma-separated recipient field the dashboard sends. */
+const parseRecipients = (value: string | undefined): string[] =>
+  (value ?? "")
     .split(",")
     .map((email) => email.trim())
     .filter(Boolean);

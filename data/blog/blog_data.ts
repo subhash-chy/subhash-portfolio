@@ -17,11 +17,22 @@ const fetchWithTimeout = (
 ): Promise<Response> =>
   fetch(url, { ...options, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
 
-// graphql-request types `fetch` with overloads; this wrapper is a plain
-// (url, init) implementation, so the narrower signature satisfies it.
+/**
+ * graphql-request also types `fetch` to accept a full `Request`, whose default
+ * stringification would be "[object Object]". Only the URL is meaningful here,
+ * so each of the three accepted input forms is read explicitly.
+ */
+const toUrlString = (input: RequestInfo | URL): string => {
+  if (typeof input === "string") return input;
+  if (input instanceof URL) return input.href;
+  return input.url;
+};
+
+// The wrapper is a plain (url, init) implementation, which satisfies the
+// narrower half of graphql-request's overloads.
 const client = new GraphQLClient(GRAPHQL_ENDPOINT, {
   fetch: (input: RequestInfo | URL, init?: RequestInit) =>
-    fetchWithTimeout(String(input), init),
+    fetchWithTimeout(toUrlString(input), init),
 });
 
 const POSTS_QUERY = gql`

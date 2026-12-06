@@ -87,7 +87,9 @@ export default function ContactForm() {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    sendMail(name, email, message);
+    // `sendMail` reports its own failures through `buttonTitle`; the form has
+    // nothing to do with the settled promise, so it is explicitly ignored.
+    void sendMail(name, email, message);
   };
 
   return (
