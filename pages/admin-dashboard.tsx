@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type RefObject } from "react";
+import { useRef, useState, type SubmitEvent, type RefObject } from "react";
 import type { GetServerSideProps } from "next";
 import { Button, Header } from "../components";
 import { Layout } from "../layouts";
@@ -98,7 +98,7 @@ const MembersSection = ({ members, error }: MembersTableProps) => (
 );
 
 interface BroadcastFormProps {
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
   loading: boolean;
   status: string;
   messageRef: RefObject<HTMLTextAreaElement | null>;
@@ -148,7 +148,7 @@ const BroadcastForm = ({
 interface OwnerPanelProps {
   members: Subscriber[];
   membersError: string;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
   sendLoading: boolean;
   sendStatus: string;
   messageRef: RefObject<HTMLTextAreaElement | null>;
@@ -221,7 +221,7 @@ export default function AdminDashboard() {
   const messageRef = useRef<HTMLTextAreaElement>(null);
 
   const sendMailToSubscribers = async (
-    event: FormEvent<HTMLFormElement>
+    event: SubmitEvent<HTMLFormElement>
   ): Promise<void> => {
     event.preventDefault();
     setSendLoading(true);

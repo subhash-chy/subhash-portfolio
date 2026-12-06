@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type ChangeEvent, type SubmitEvent } from "react";
 import Button from "./Button";
 import Field from "./Field";
 import { IDLE_LABEL, useSendMail } from "../hooks/useSendMail";
@@ -85,7 +85,7 @@ export default function ContactForm() {
 
   const { isLoading, buttonTitle, sendMail } = useSendMail(resetFields);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
     // `sendMail` reports its own failures through `buttonTitle`; the form has
     // nothing to do with the settled promise, so it is explicitly ignored.

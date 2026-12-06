@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type RefObject } from "react";
+import { useRef, useState, type SubmitEvent, type RefObject } from "react";
 import { useRouter } from "next/router";
 import Button from "./Button";
 import Field from "./Field";
@@ -38,7 +38,7 @@ const signIn = async (
 interface LoginFormState {
   loading: boolean;
   error: string;
-  submit: (event: FormEvent<HTMLFormElement>, email: string) => Promise<void>;
+  submit: (event: SubmitEvent<HTMLFormElement>, email: string) => Promise<void>;
 }
 
 const useLogin = (): LoginFormState => {
@@ -47,7 +47,7 @@ const useLogin = (): LoginFormState => {
   const [error, setError] = useState("");
 
   const submit = async (
-    event: FormEvent<HTMLFormElement>,
+    event: SubmitEvent<HTMLFormElement>,
     email: string
   ): Promise<void> => {
     event.preventDefault();

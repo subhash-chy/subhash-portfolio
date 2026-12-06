@@ -26,3 +26,16 @@ declare module "magic-sdk" {
 
   export const Magic: new (apiKey: string) => MagicInstance;
 }
+
+/**
+ * CSS imports.
+ *
+ * The Next.js webpack pipeline handles `import "./globals.css"` by emitting a
+ * stylesheet, and such a module has no runtime value to type. Next 15 does not
+ * ship a `*.css` declaration, and `next-env.d.ts` only adds `next` and the image
+ * globals, so TypeScript reports TS2307 for the side-effect import on
+ * `pages/_app.tsx`. Declaring the module is the fix — this is what `next` has
+ * relied on implicitly, made explicit. It matches any stylesheet extension the
+ * bundler accepts, so importing CSS from a component type-checks too.
+ */
+declare module "*.css";
