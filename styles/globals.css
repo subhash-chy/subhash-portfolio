@@ -1,282 +1,557 @@
-@font-face {
-  font-family: "Poppins";
-  font-style: normal;
-  font-size: x-large;
-  font-weight: 100 900;
-  font-display: optional;
-  src: url(/fonts/Poppins-Regular.woff2) format("woff2");
+@import "tailwindcss";
+
+/*
+ * Dark mode is driven by the `class` strategy (next-themes) *and* the `color-scheme`
+ * property. Semantic tokens use light-dark() so they follow the user's system
+ * preference before JavaScript runs, and the inline `color-scheme` that
+ * next-themes sets on <html> once a theme is chosen.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* -------------------------------------------------------------------------
+ * Tier 1 + 2: design tokens
+ * ---------------------------------------------------------------------- */
+:root {
+  /* Surfaces */
+  --canvas: light-dark(#ffffff, #121212);
+  --surface: light-dark(#fafafa, #262626);
+  --surface-strong: light-dark(#e6e6e6, #1f1f1f);
+  --field: light-dark(#f3f3f3, #1a1a1a);
+
+  /* Text */
+  --ink: light-dark(#171717, #f4f4f4);
+  --ink-muted: light-dark(#525252, #a3a3a3);
+
+  /* Lines + accents */
+  --line: light-dark(#e0e0e0, #303030);
+  /* Form controls need >= 3:1 against their background (WCAG 1.4.11). */
+  --line-strong: light-dark(#767676, #8a8a8a);
+  --accent: light-dark(#c93a00, #ff8a33);
+  --accent-contrast: light-dark(#ffffff, #101010);
+  --accent-soft: light-dark(rgb(201 58 0 / 0.1), rgb(255 138 51 / 0.14));
+  --danger: light-dark(#b3261e, #ff8a7a);
+
+  /* Syntax highlighting */
+  --code-comment: light-dark(#15803d, #86efac);
+  --code-punctuation: light-dark(#737373, #a3a3a3);
+  --code-tag: light-dark(#db2777, #f9a8d4);
+  --code-function: light-dark(#2563eb, #93c5fd);
+  --code-number: light-dark(#dc2626, #fca5a5);
+  --code-class: light-dark(#ea580c, #fdba74);
+  --code-keyword: light-dark(#a21caf, #e9a8f0);
+  --code-string: light-dark(#0f766e, #5eead4);
+  --code-operator: light-dark(#a16207, #fde68a);
+
+  /* Layout */
+  --shell-max: 100%;
+  --shell-padding: 1.25rem;
+
+  color-scheme: light dark;
+  scrollbar-color: light-dark(#8a8a8a, #6b6b6b) transparent;
 }
 
-@font-face {
-  font-family: "Poppins";
-  font-style: bold;
-  font-size: x-large;
-  font-weight: 700;
-  font-display: optional;
-  src: url(/fonts/Poppins-Bold.woff2) format("woff2");
+@media (width >=48rem) {
+  :root {
+    --shell-max: 75%;
+    --shell-padding: 0rem;
+  }
 }
 
-@font-face {
-  font-family: "Poppins";
-  font-style: italic;
-  font-size: x-large;
-  font-weight: 100 900;
-  font-display: optional;
-  src: url(/fonts/Poppins-Italic.woff2) format("woff2");
+@media (width >=96rem) {
+  :root {
+    --shell-max: 60%;
+  }
 }
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@theme inline {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", monospace;
 
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-band: var(--surface-strong);
+  --color-field: var(--field);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+
+  --radius-card: 0.5rem;
+
+  /* Fluid type: clamp() keeps text scale readable from 320px to ultrawide. */
+  --text-hero: clamp(2.25rem, 1.4rem + 3vw, 3.5rem);
+  --text-title: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);
+  --text-section: clamp(1.4rem, 1.2rem + 0.7vw, 1.875rem);
+  --text-subsection: clamp(1.2rem, 1.1rem + 0.35vw, 1.4rem);
+}
+
+/* -------------------------------------------------------------------------
+ * Base
+ * ---------------------------------------------------------------------- */
 @layer base {
-  .icon {
-    @apply w-6 h-6;
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
-  .max-w-custom {
-    @apply px-5 md:px-0 mx-auto md:max-w-[75%] 2xl:max-w-[60%];
-  }
-
-  .input-custom {
-    @apply p-3 outline-none w-full rounded-md bg-tertiary focus:bg-tertiary/70 dark:bg-tertiary_dark dark:focus:bg-tertiary_dark/70 border border-x-neutral-200 dark:border-neutral-700;
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 
   body {
-    @apply dark:bg-[#121212] selection:bg-accent selection:text-white dark:selection:bg-accent_dark;
+    background-color: var(--canvas);
+    color: var(--ink);
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
   }
 
-  div {
-    @apply dark:border-[#303030];
+  /* Stops the page behind a modal <dialog> (e.g. the mobile menu) from scrolling. */
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 700;
+    line-height: 1.2;
+    text-wrap: balance;
+    color: var(--ink);
   }
 
   h1 {
-    @apply text-3xl md:text-4xl font-bold;
+    font-size: var(--text-title);
   }
 
   h2 {
-    @apply text-2xl md:text-2xl font-semibold;
+    font-size: var(--text-section);
   }
 
   h3 {
-    @apply md:text-lg font-semibold mb-3;
-  }
-
-  h4 {
-    @apply text-lg;
-  }
-
-  p,
-  li,
-  a {
-    @apply md:text-lg;
+    font-size: var(--text-subsection);
   }
 
   p,
   li {
-    @apply dark:text-[#9b9b9b];
+    text-wrap: pretty;
   }
 
-  /* ---------------------Table START-------------------- */
-  table {
-    @apply w-full text-sm text-left dark:text-[#9b9b9b];
+  a {
+    color: inherit;
+    text-decoration-color: currentColor;
   }
 
-  thead {
-    @apply text-xs uppercase bg-accent/10 dark:bg-accent_dark/10 dark:text-white;
+  img,
+  video,
+  canvas {
+    max-inline-size: 100%;
+    block-size: auto;
   }
 
-  tbody {
-    @apply bg-accent/5 dark:bg-accent_dark/5;
+  /* One consistent, high-contrast focus indicator for every interactive element. */
+  :where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 
-  tbody tr {
-    @apply border-b border-accent/10 dark:border-accent_dark/10  hover:bg-accent/5 cursor-pointer transition;
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-contrast);
   }
 
-  th {
-    @apply px-6 py-3;
+  @media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Reusable component classes
+ * ---------------------------------------------------------------------- */
+@layer components {
+
+  /* Page shell: one container rule instead of repeating max-width utilities. */
+  .shell {
+    inline-size: 100%;
+    max-inline-size: var(--shell-max);
+    margin-inline: auto;
+    padding-inline: var(--shell-padding);
   }
 
-  .th-scope-row {
-    @apply font-medium text-gray-900 dark:text-white whitespace-nowrap;
+  .card {
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
   }
 
-  td {
-    @apply px-6 py-4;
+  .field-error {
+    display: none;
+    color: var(--danger);
+    font-size: 0.875rem;
   }
 
-  /* ---------------------Table END-------------------- */
+  /* Show validation feedback only after the user has interacted with the field. */
+  .field:has(:user-invalid) .field-error {
+    display: block;
+  }
+
+  .field :is(input, textarea):user-invalid {
+    border-color: var(--danger);
+  }
+
+  .button-base {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: 44px;
+    padding: 0.55rem 0.9rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+  }
+
+  .button-base:disabled {
+    cursor: not-allowed;
+  }
+
+  .field-input {
+    inline-size: 100%;
+    min-block-size: 48px;
+    padding: 0.65rem 0.75rem;
+    font: inherit;
+    color: var(--ink);
+    background-color: var(--field);
+    border: 1px solid var(--line-strong);
+    border-radius: 0.375rem;
+  }
+
+  .field-input::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+  }
+
+  .field-input:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  @media (pointer: coarse) {
+    .field-input {
+      min-block-size: 52px;
+    }
+  }
+
+  /* ---------------------------------------------------------------- Skip link */
+  .skip-link {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 1rem;
+    z-index: 1000;
+    translate: 0 -150%;
+    padding: 0.75rem 1rem;
+    color: var(--accent-contrast);
+    background-color: var(--accent);
+    border-radius: 0 0 0.5rem 0.5rem;
+    font-weight: 600;
+  }
+
+  .skip-link:focus-visible {
+    translate: 0 0;
+  }
+
+  /* --------------------------------------------------- Mobile navigation <dialog> */
+  .mobile-menu {
+    inset: 0;
+    inline-size: 100%;
+    max-inline-size: none;
+    block-size: 100dvh;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--ink);
+    background-color: var(--surface);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transition-property: opacity, translate, display, overlay;
+    transition-duration: 220ms;
+    transition-timing-function: ease;
+    transition-behavior: allow-discrete;
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .mobile-menu:not([open]) {
+    opacity: 0;
+    translate: 0 -1rem;
+  }
+
+  @starting-style {
+    .mobile-menu[open] {
+      opacity: 0;
+      translate: 0 -1rem;
+    }
+  }
+
+  .mobile-menu::backdrop {
+    background-color: rgb(0 0 0 / 0.4);
+  }
+
+  /* ---------------------------------------------------------------- Long-form article */
+  .article-body {
+    max-inline-size: 72ch;
+  }
+
+  .article-body>*+* {
+    margin-block-start: 1.25rem;
+  }
+
+  .article-body h2 {
+    margin-block-start: 2.5rem;
+  }
+
+  .article-body h3 {
+    margin-block-start: 2rem;
+  }
+
+  .article-body ul,
+  .article-body ol {
+    padding-inline-start: 1.5rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .article-body ul {
+    list-style: disc;
+  }
+
+  .article-body ol {
+    list-style: decimal;
+  }
+
+  .article-body a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .article-body blockquote {
+    padding-inline-start: 1rem;
+    border-inline-start: 4px solid var(--accent);
+    color: var(--ink-muted);
+  }
+
+  .article-body table {
+    inline-size: 100%;
+    font-size: 0.9375rem;
+    text-align: start;
+    border-collapse: collapse;
+  }
+
+  .article-body th,
+  .article-body td {
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+  }
+
+  /* Heading permalinks generated by rehype-autolink-headings. Decorative only:
+     the heading id itself is the canonical target. */
+  .heading-hook {
+    position: absolute;
+    margin-inline-start: -1.35rem;
+    text-decoration: none;
+    color: var(--ink-muted);
+    opacity: 0;
+  }
+
+  .heading-hook::after {
+    content: "#";
+  }
+
+  :is(h1, h2, h3, h4):hover>.heading-hook,
+  .heading-hook:focus-visible {
+    opacity: 1;
+  }
+
+  /* ---------------------------------------------------------------- Code blocks */
+  .rehype-code-title {
+    padding: 0.6rem 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--ink);
+    background-color: var(--surface-strong);
+    border: 1px solid var(--line);
+    border-block-end: 0;
+    border-start-start-radius: var(--radius-card);
+    border-start-end-radius: var(--radius-card);
+  }
+
+  pre[class*="language-"] {
+    padding: 1rem;
+    overflow-x: auto;
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    font-size: 0.9375rem;
+    tab-size: 2;
+  }
+
+  .rehype-code-title+pre[class*="language-"] {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+
+  :not(pre)>code {
+    padding: 0.15rem 0.35rem;
+    border-radius: 0.3rem;
+    background-color: var(--accent-soft);
+    color: var(--ink);
+    font-size: 0.9em;
+  }
+
+  .highlight-line {
+    display: block;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    background-color: var(--accent-soft);
+  }
+
+  .token.block-comment,
+  .token.cdata,
+  .token.comment,
+  .token.doctype,
+  .token.prolog {
+    color: var(--code-comment);
+  }
+
+  .token.punctuation {
+    color: var(--code-punctuation);
+  }
+
+  .token.attr-name,
+  .token.deleted,
+  .token.namespace,
+  .token.tag {
+    color: var(--code-tag);
+  }
+
+  .token.function-name {
+    color: var(--code-function);
+  }
+
+  .token.boolean,
+  .token.function,
+  .token.number {
+    color: var(--code-number);
+  }
+
+  .token.class-name,
+  .token.constant,
+  .token.property,
+  .token.symbol {
+    color: var(--code-class);
+  }
+
+  .token.atrule,
+  .token.builtin,
+  .token.important,
+  .token.keyword,
+  .token.selector {
+    color: var(--code-keyword);
+  }
+
+  .token.attr-value,
+  .token.char,
+  .token.regex,
+  .token.string,
+  .token.variable {
+    color: var(--code-string);
+  }
+
+  .token.entity,
+  .token.operator,
+  .token.url {
+    color: var(--code-operator);
+  }
+
+  .token.bold,
+  .token.important {
+    font-weight: 700;
+  }
+
+  .token.italic {
+    font-style: italic;
+  }
+
+  /* ---------------------------------------------------------------- Spinner */
+  progress.spinner {
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+    flex: none;
+    appearance: none;
+    background: none;
+    border: 2px solid currentColor;
+    border-block-start-color: transparent;
+    border-radius: 50%;
+    animation: spinner-rotate 900ms linear infinite;
+  }
+
+  progress.spinner::-webkit-progress-bar,
+  progress.spinner::-webkit-progress-value,
+  progress.spinner::-moz-progress-bar {
+    display: none;
+    background: none;
+  }
+
+  @media (forced-colors: active) {
+    progress.spinner {
+      border-color: CanvasText;
+      border-block-start-color: Canvas;
+    }
+  }
 }
 
-html {
-  font-family: "Poppins", sans-serif;
-  scroll-behavior: smooth;
+@keyframes spinner-rotate {
+  to {
+    rotate: 1turn;
+  }
 }
 
-article .heading-hook {
-  @apply absolute invisible w-full h-full -ml-6 md:-ml-10 cursor-pointer;
-}
-
-.skip-nav {
-  @apply absolute px-4 py-3 transition-transform duration-200 transform -translate-y-12 -left-1/4 focus:top-4 focus:translate-y-3 -top-8;
-}
-
-#skip {
-  scroll-margin-top: 2rem;
-}
-
-h1 > .heading-hook {
-  @apply text-2xl md:text-4xl;
-}
-
-h2 > .heading-hook {
-  @apply text-xl md:text-2xl  -ml-5 md:-ml-6;
-}
-
-h3 > .heading-hook {
-  @apply md:text-lg -ml-5;
-}
-.heading-hook:hover {
-  @apply visible no-underline;
-}
-
-article a {
-  @apply transition-all;
-}
-
-article .heading-hook:after {
-  content: "#";
-  @apply text-tertiary   dark:text-[#9b9b9b];
-  /* 📎🧷👁‍🗨⚓ */
-}
-
-article *:hover > .heading-hook {
-  @apply visible no-underline;
-}
-
-/* ---------------------Code Highlighter START-------------------- */
-.rehype-code-title {
-  @apply px-5 py-3 font-mono text-sm font-bold text-tertiary_dark dark:text-tertiary  bg-secondary  rounded-t-md  dark:bg-secondary_dark border border-b-0 border-neutral-200 dark:border-neutral-700;
-}
-
-.code-line {
-  @apply md:text-xl;
-}
-
-.highlight-line {
-  @apply block px-4 -mx-4 bg-secondary_dark/10 dark:bg-secondary/10 dark:text-white;
-}
-
-code[class*="language-"],
-pre[class*="language-"] {
-  /* @apply bg-[#f8f8f8] dark:bg-[#171717] mb-5; */
-  @apply bg-secondary dark:bg-secondary_dark;
-}
-
-pre[class*="language-"] {
-  @apply p-4 overflow-x-auto rounded-b-md border  border-neutral-200 dark:border-neutral-700 brightness-90;
-}
-
-:not(pre) > code {
-  @apply bg-secondary_dark/10 dark:bg-secondary/10 dark:text-white p-1 rounded-md;
-}
-
-.token.block-comment,
-.token.cdata,
-.token.comment,
-.token.doctype,
-.token.prolog {
-  /* color: #999; */
-  @apply text-green-500;
-}
-
-.token.punctuation {
-  @apply text-neutral-500;
-}
-
-.token.attr-name,
-.token.deleted,
-.token.namespace,
-.token.tag {
-  @apply text-pink-500;
-}
-
-.token.function-name {
-  @apply text-blue-500;
-}
-
-.token.boolean,
-.token.function,
-.token.number {
-  /* color: #f08d49; */
-  @apply text-red-500;
-}
-
-.token.class-name,
-.token.constant,
-.token.property,
-.token.symbol {
-  /* color: #f8c555; */
-  @apply text-orange-500;
-}
-
-.token.atrule,
-.token.builtin,
-.token.important,
-.token.keyword,
-.token.selector {
-  /* color: #cc99cd; */
-  @apply text-fuchsia-500;
-}
-
-.token.attr-value,
-.token.char,
-.token.regex,
-.token.string,
-.token.variable {
-  @apply text-teal-500;
-}
-
-.token.entity,
-.token.operator,
-.token.url {
-  @apply text-yellow-500;
-}
-
-.token.bold,
-.token.important {
-  font-weight: 700;
-}
-
-.token.italic {
-  font-style: italic;
-}
-
-.token.entity {
-  cursor: help;
-}
-
-.token.inserted {
-  @apply text-green-500;
-}
-/* ---------------------Code Highlighter END-------------------- */
-
-/* ---------------------NProgress Bar START-------------------- */
+/* -------------------------------------------------------------------------
+ * Route progress bar (nprogress)
+ * ---------------------------------------------------------------------- */
 #nprogress {
   pointer-events: none;
 }
 
 #nprogress .bar {
-  @apply bg-accent dark:bg-accent_dark;
-}
-
-#nprogress .bar {
   position: fixed;
   z-index: 100;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  block-size: 2px;
+  background-color: var(--accent);
 }
-/* ---------------------NProgress Bar End-------------------- */

@@ -1,25 +1,21 @@
-import React from "react";
 import { Header } from "../components";
 import { Layout } from "../layouts";
-import { useRouter } from "next/router";
 
-function NotFound() {
-  const router = useRouter(null);
+export default function NotFound() {
   return (
-    <Layout>
+    <Layout
+      title="Page not found — Subhash Chaudhary"
+      description="The page you were looking for could not be found."
+    >
       <Header
-        title="Oops! The page you requested cannot be found! - 404"
-        paragraphs="I think you found the link that used to exist. You are in this page
-        because that link has been removed completely or moved to another
-        link. Or this link doesn't exist."
+        title="Oops! The page you requested cannot be found (404)"
+        paragraphs="I think you found a link that used to exist. You are on this page because that link has been removed completely, moved to another link, or never existed."
         button={{
-          title: "Back To Home",
+          title: "Back to home",
+          href: "/",
           highEmphasis: true,
-          onClick: () => router.push("/"),
         }}
       />
     </Layout>
   );
 }
-
-export default NotFound;

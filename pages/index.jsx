@@ -1,43 +1,47 @@
 import { Button, FeaturedPosts, Header, Newsletter } from "../components";
 import { Layout } from "../layouts";
-import { useRouter } from "next/router";
+import { getPosts } from "../data/blog/blog_data";
 
-const Home = () => {
-  const router = useRouter();
-  // router.
+export default function Home({ posts }) {
   return (
     <Layout>
       <Header
         image
+        variant="hero"
         title="Subhash Chaudhary."
-        subtitle="- Front-End Developer (ReactJS)"
+        subtitle="Front-End Developer (ReactJS)"
       />
 
-      <div className="pt-20 pb-5 max-w-custom ">
-        {/* Who am I section */}
-        <div className="space-y-5">
-          <h1>Front-End Developer & Blogger</h1>
-          <p className="">
-          Unleash the power of design and code on my personal platform. I&apos;m Subhash Chaudhary, a front-end developer sharing insights, trends, and my portfolio. Dive into the dynamic intersection of creativity and technology—where every line of code tells a story. Let&apos;s build the web of tomorrow together.
+      <div className="shell pb-5 pt-20">
+        <section aria-labelledby="intro-title" className="flex flex-col gap-5">
+          <h2 id="intro-title">Front-end developer &amp; blogger</h2>
+          <p className="max-w-[65ch] text-muted">
+            Unleash the power of design and code on my personal platform. I&apos;m
+            Subhash Chaudhary, a front-end developer sharing insights, trends, and
+            my portfolio. Dive into the dynamic intersection of creativity and
+            technology — where every line of code tells a story. Let&apos;s build
+            the web of tomorrow together.
           </p>
-          <Button
-            onClick={() => {
-              router.push("/about");
-            }}
-          >
-            Know More
-          </Button>
-        </div>
+          <div>
+            <Button href="/about">Know more</Button>
+          </div>
+        </section>
 
-        {/* Featured blog post section */}
-        <FeaturedPosts />
+        <FeaturedPosts posts={posts} />
       </div>
-      {/* Subscribe Newsletter */}
-      <div className="pb-20 sm:max-w-custom">
+
+      <div className="shell pb-20">
         <Newsletter />
       </div>
     </Layout>
   );
-};
+}
 
-export default Home;
+export async function getStaticProps() {
+  const posts = await getPosts();
+
+  return {
+    props: { posts },
+    revalidate: 3600,
+  };
+}

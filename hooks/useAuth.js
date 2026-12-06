@@ -1,19 +1,26 @@
 import useSWR from "swr";
 
-async function fetcher(route) {
-  /* our token cookie gets sent with this request */
-  return await fetch(route)
-    .then((r) => r.ok && r.json())
-    .then((user) => user || null);
-}
+const fetcher = async (route) => {
+  const response = await fetch(route);
+
+  if (!response.ok) {
+    if (response.status === 401) return null;
+    throw new Error(`Request failed with status ${response.status}`);
+  }
+
+  return response.json();
+};
 
 export default function useAuth() {
-  const { data: user, error, mutate } = useSWR("/api/admin-user", fetcher);
-  const loading = user === undefined;
+  const { data: user, error, mutate } = useSWR("/api/admin-user", fetcher, {
+    revalidateOnFocus: false,
+    shouldRetryOnError: false,
+  });
 
   return {
     user,
-    loading,
+    loading: user === undefined && !error,
     error,
+    mutate,
   };
 }

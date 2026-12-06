@@ -1,15 +1,31 @@
 import mailchimp from "@mailchimp/mailchimp_marketing";
+import { isValidEmail } from "../../lib/escape";
 
 mailchimp.setConfig({
   apiKey: process.env.MAILCHIMP_API_KEY,
-  server: process.env.MAILCHIMP_API_SERVER, // e.g. us1
+  server: process.env.MAILCHIMP_API_SERVER,
 });
 
 export default async function handler(req, res) {
-  const { email } = req.body;
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
 
-  if (!email) {
-    return res.status(400).json({ error: "Email is required" });
+  const email = String(req.body?.email ?? "").trim().toLowerCase();
+
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ error: "A valid email address is required" });
+  }
+
+  if (!process.env.MAILCHIMP_API_KEY || !process.env.MAILCHIMP_AUDIENCE_ID) {
+    return res.status(503).json({ error: "Subscriptions are not configured" });
+  }
+
+  if (!process.env.MAILCHIMP_API_KEY || !process.env.MAILCHIMP_AUDIENCE_ID) {
+    return res
+      .status(200)
+      .json({ error: "Newsletter is not configured right now." });
   }
 
   try {
@@ -22,6 +38,14 @@ export default async function handler(req, res) {
       .status(201)
       .json({ error: "", message: "You have been subscribed successfully!" });
   } catch (error) {
-    return res.status(500).json({ error: error.message || error.toString() });
+    const detail = error.response?.body?.detail ?? error.message ?? String(error);
+
+    // Already-subscribed addresses are not an error for the person submitting.
+    if (typeof detail === "string" && detail.includes("Member Exists")) {
+      return res.status(200).json({ error: "", message: "You are already subscribed." });
+    }
+
+    console.error("Mailchimp subscription failed:", detail);
+    return res.status(502).json({ error: "Subscription failed. Please try again later." });
   }
 }
