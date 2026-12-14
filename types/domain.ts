@@ -41,9 +41,9 @@ export interface Post {
   metaDescription: string | null;
   featuredImage: { url: string | null } | null;
   categories: PostCategory[];
-  content: { raw: string | null; markdown: string | null } | null;
   /** Raw markdown of the post body; absent when the CMS has no body yet. */
   markdown: string | null;
+  aiGenerated: boolean | null;
 }
 
 /** A project entry shown on the timeline. */

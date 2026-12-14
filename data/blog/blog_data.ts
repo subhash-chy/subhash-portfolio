@@ -75,11 +75,8 @@ const POST_DETAILS_QUERY = gql`
         name
         slug
       }
-      content {
-        raw
-        markdown
-      }
       markdown
+      aiGenerated
     }
   }
 `;

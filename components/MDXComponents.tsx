@@ -3,7 +3,6 @@ import Image, { type ImageProps } from "next/image";
 import type { AnchorHTMLAttributes, ElementType, ReactNode } from "react";
 import type { IconType } from "react-icons";
 import { TiBeaker, TiInfo, TiWarning } from "react-icons/ti";
-import FeaturedPosts from "./FeaturedPosts";
 
 const linkClass = "text-accent underline underline-offset-2 hover:opacity-80";
 
@@ -133,7 +132,6 @@ const MDXComponents = {
     <blockquote className="my-6" {...props} />
   ),
   CustomInfo,
-  FeaturedPosts,
 };
 
 export default MDXComponents;
