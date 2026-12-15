@@ -20,19 +20,6 @@ const PostItem = ({ node, index }: { node: PostNode; index: number }) => (
   </li>
 );
 
-const Intro = ({ isArticlePage }: { isArticlePage: boolean }) => (
-  <>
-    <p className="max-w-[65ch] text-muted">
-      See my random blog posts. Every time you refresh the page, a new random
-      selection appears.
-    </p>
-    <p className="max-w-[65ch] italic text-muted">
-      Want to publish your blog post on my site? Contact me from the contact page or
-      send me a mail directly.
-    </p>
-    <span className="sr-only">{isArticlePage ? "Similar blogs" : "Read blogs"}</span>
-  </>
-);
 
 /**
  * Posts are fetched at build time (see getStaticProps in the pages) and shuffled
@@ -68,11 +55,9 @@ export default function FeaturedPosts({ posts = [] }: FeaturedPostsProps) {
   return (
     <section aria-labelledby="featured-posts" className="mt-20 flex flex-col gap-5">
       <h2 id="featured-posts">
-        {isArticlePage ? "Similar blogs" : "Read blogs"}
+        {isArticlePage ? "Explore other blogs" : "Read blogs"}
       </h2>
-
-      <Intro isArticlePage={isArticlePage} />
-
+  
       <ul role="list" className="flex flex-col">
         {featured.map(({ node }, index) => (
           <PostItem key={node.slug} node={node} index={index} />
