@@ -131,6 +131,16 @@ const MDXComponents = {
   blockquote: (props: { children?: ReactNode }) => (
     <blockquote className="my-6" {...props} />
   ),
+   table: (props: { children?: ReactNode }) => (
+    <div className="scrollbar-none overflow-x-scroll">
+      <table {...props} className="table" />
+    </div>
+  ),
+  thead: (props: { children?: ReactNode }) => <thead {...props} className="border-b border-band" />,
+  tbody: (props: { children?: ReactNode }) => <tbody {...props} className="" />,
+  tr: (props: { children?: ReactNode }) => <tr {...props} className="" />,
+  th: (props: { children?: ReactNode }) => <th {...props} className="border-none whitespace-nowrap" />,
+  td: (props: { children?: ReactNode }) => <td {...props} className="border-none" />,
   CustomInfo,
 };
 

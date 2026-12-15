@@ -14,6 +14,7 @@ import { formatDate } from "../../lib/date";
 import type { Post, PostEdge } from "../../types/domain";
 import rehypeCodeTitle from "../../lib/rehype-code-title";
 import remarkCodeTitle from "../../lib/remark-code-title";
+import remarkGfm from "remark-gfm";
 
 const COUNTABLE_CHARACTER = /\S/;
 const WORDS_PER_MINUTE = 200;
@@ -31,7 +32,7 @@ const headingLinkProperties = {
 
 // Annotated as `PluggableList` so the `[plugin, options]` pairs are checked as
 // unified's tuples rather than widened to arrays.
-const REMARK_PLUGINS: PluggableList = [remarkCodeTitle];
+const REMARK_PLUGINS: PluggableList = [remarkCodeTitle, remarkGfm];
 const REHYPE_PLUGINS: PluggableList = [
   rehypeCodeTitle,
   [rehypePrism, { ignoreMissing: true }],
