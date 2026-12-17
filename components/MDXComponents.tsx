@@ -3,6 +3,7 @@ import Image, { type ImageProps } from "next/image";
 import type { AnchorHTMLAttributes, ElementType, ReactNode } from "react";
 import type { IconType } from "react-icons";
 import { TiBeaker, TiInfo, TiWarning } from "react-icons/ti";
+import localFont from "next/font/local";
 
 const linkClass = "text-accent underline underline-offset-2 hover:opacity-80";
 
@@ -114,6 +115,20 @@ const heading = (Tag: ElementType, className: string) => {
   return Heading;
 };
 
+const jetBrainsMono = localFont({
+  src: [
+    {
+      path: "../public/fonts/JetBrains-Mono.woff2",
+    }
+  ],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+  fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
+  // Avoids layout shift while the webfont loads.
+  adjustFontFallback: "Arial",
+  preload: true,
+});
+
 const MDXComponents = {
   img: CustomImage,
   a: CustomLink,
@@ -141,6 +156,20 @@ const MDXComponents = {
   tr: (props: { children?: ReactNode }) => <tr {...props} className="" />,
   th: (props: { children?: ReactNode }) => <th {...props} className="border-none whitespace-nowrap" />,
   td: (props: { children?: ReactNode }) => <td {...props} className="border-none" />,
+
+  pre: (props: { children?: ReactNode }) => (
+    <pre
+      {...props}
+      className={`my-0 overflow-x-auto p-4 bg-band leading-0.5 font-mono ${jetBrainsMono.variable} rounded-b-2xl border border-line`}
+    />
+  ),
+  code: (props: { children?: ReactNode }) => (
+    <code
+      {...props}
+      className="px-[0.3rem] py-[0.2rem] text-sm font-mono"
+    />
+  ),
+  CustomInfo:
   CustomInfo,
 };
 
