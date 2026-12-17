@@ -88,13 +88,13 @@ const CustomInfo = ({ title, danger, warning, children }: CustomInfoProps) => {
   const { Icon, color } = infoTone({ danger, warning });
 
   return (
-    <aside className="card my-6 flex flex-col items-start gap-4 p-6 sm:flex-row">
+    <div className="card my-6 flex flex-col items-start gap-4 p-6 sm:flex-row">
       <Icon aria-hidden="true" className={`size-10 shrink-0 ${color}`} />
       <div className="flex flex-col gap-3">
-        <h3 className="text-subsection font-semibold">{title}</h3>
+        <h3 className="text-subsection font-semibold m-0">{title}</h3>
         <div className="flex flex-col gap-3 text-muted">{children}</div>
       </div>
-    </aside>
+    </div>
   );
 };
 
