@@ -65,7 +65,7 @@
 
 @theme inline {
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", monospace;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", "SFMono-Regular",ui-monospace,  monospace;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -396,19 +396,10 @@
 
   /* ---------------------------------------------------------------- Code blocks */
   .rehype-code-title {
-    padding: 0.6rem 1rem;
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    color: var(--ink);
-    background-color: var(--surface-strong);
-    border: 1px solid var(--line);
-    border-block-end: 0;
-    border-start-start-radius: var(--radius-card);
-    border-start-end-radius: var(--radius-card);
+    @apply px-2.5 py-4 font-mono italic text-xs font-bold text-neutral-800 dark:text-neutral-400 bg-band border rounded-t-2xl border-line tracking-widest
   }
 
-  pre[class*="language-"] {
+  /* pre[class*="language-"] {
     padding: 1rem;
     overflow-x: auto;
     background-color: var(--surface);
@@ -416,7 +407,7 @@
     border-radius: var(--radius-card);
     font-size: 0.9375rem;
     tab-size: 2;
-  }
+  } */
 
   .rehype-code-title+pre[class*="language-"] {
     border-start-start-radius: 0;
