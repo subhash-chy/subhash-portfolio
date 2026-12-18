@@ -22,6 +22,9 @@
   --ink: light-dark(#171717, #f4f4f4);
   --ink-muted: light-dark(#525252, #a3a3a3);
 
+  /* Code line numbers */
+  --code-line-number: light-dark(#b3b3b3, #6e6e6e);
+
   /* Lines + accents */
   --line: light-dark(#e0e0e0, #303030);
   /* Form controls need >= 3:1 against their background (WCAG 1.4.11). */
@@ -73,6 +76,7 @@
   --color-field: var(--field);
   --color-ink: var(--ink);
   --color-muted: var(--ink-muted);
+  --color-code-line-number: var(--code-line-number);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);

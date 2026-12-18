@@ -160,13 +160,13 @@ const MDXComponents = {
   pre: (props: { children?: ReactNode }) => (
     <pre
       {...props}
-      className={`my-0 overflow-x-auto p-4 bg-band leading-0.5 font-mono ${jetBrainsMono.variable} rounded-b-2xl border border-line`}
+      className={`my-0 overflow-x-auto px-4 bg-band leading-0.5 font-mono ${jetBrainsMono.variable} rounded-b-2xl border border-line scrollbar-none`}
     />
   ),
   code: (props: { children?: ReactNode }) => (
     <code
       {...props}
-      className="px-[0.3rem] py-[0.2rem] text-sm font-mono"
+      className="px-[0.3rem] py-[0.2rem] text-sm font-mono  [counter-reset:line] w-85 overflow-x-auto rounded-lg p-4 leading-6 [&>span]:block [&>span]:whitespace-pre [&>span]:before:inline-block [&>span]:before:w-8 [&>span]:before:mr-1 [&>span]:before:pr-4 [&>span]:before:text-right [&>span]:before:select-none [&>span]:before:[counter-increment:line] [&>span]:before:content-[counter(line)] [&>span]:before:text-code-line-number"
     />
   ),
   CustomInfo:
