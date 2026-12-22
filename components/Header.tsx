@@ -95,7 +95,7 @@ const BlogSearch = ({
   onSearchChange,
 }: BlogSearchProps) => (
   <search className="max-w-xl">
-    <div className="flex items-center gap-2 rounded-md border border-line-strong bg-surface px-3 focus-within:border-accent">
+    <div className="flex items-center gap-2 rounded-md border border-neutral-300 dark:border-neutral-700 bg-surface px-3 focus-within:border-neutral-400 dark:focus-within:border-neutral-600">
       <label htmlFor="blog-search" className="sr-only">
         Search blog posts
       </label>
@@ -111,7 +111,7 @@ const BlogSearch = ({
         autoCapitalize="none"
         spellCheck={false}
         enterKeyHint="search"
-        className="min-h-12 w-full bg-transparent py-2 text-ink placeholder:text-muted"
+        className="min-h-12 w-full bg-transparent py-2 text-ink placeholder:text-muted focus:outline-none"
       />
       <FiSearch aria-hidden="true" className="size-5 shrink-0 text-muted" />
     </div>

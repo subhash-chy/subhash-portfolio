@@ -69,7 +69,7 @@ const slugList = (posts: PostEdge[]): Array<{ params: { slug: string } }> =>
 
 export default function BlogDetails({ post, source, posts }: BlogDetailsProps) {
   const { frontMatter, mdxSource } = source;
-  const publishedDate = post.publishedAt ?? post.createdAt;
+  const publishedDate = post.createdAt ?? post.publishedAt;
 
   return (
     <Layout

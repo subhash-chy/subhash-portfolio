@@ -15,10 +15,8 @@ export const formatDate = (
   if (Number.isNaN(date.getTime())) return "";
 
   return new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
     timeZone: "UTC",
+    dateStyle: "medium",
     ...options,
   }).format(date);
 };

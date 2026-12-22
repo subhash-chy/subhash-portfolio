@@ -18,7 +18,7 @@ export default function ChipIcon({
       href={link}
       target="_blank"
       rel="noopener noreferrer"
-      className="card inline-flex min-h-11 items-center justify-center px-3 py-2 transition-colors hover:border-accent"
+      className="card inline-flex min-h-11 items-center justify-center px-3 py-2 transition-colors hover:border-neutral-300 dark:hover:border-neutral-700"
     >
       <svg
         width={width}

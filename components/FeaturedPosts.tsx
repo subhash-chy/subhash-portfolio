@@ -10,7 +10,7 @@ const PostItem = ({ node, index }: { node: PostNode; index: number }) => (
   <li className="border-b border-line">
     <Link
       href={`/blog/${node.slug}`}
-      className="flex min-h-14 items-center gap-3 py-4 transition-colors hover:text-accent"
+      className="flex min-h-14 items-start gap-3 py-4 transition-colors hover:text-accent"
     >
       <span aria-hidden="true" className="text-muted">
         {String(index + 1).padStart(2, "0")}.
@@ -67,7 +67,7 @@ export default function FeaturedPosts({ posts = [] }: FeaturedPostsProps) {
       <div>
         <Link
           href="/blog"
-          className="button-base rounded-sm bg-accent px-4 text-accent-contrast uppercase tracking-wide hover:opacity-90"
+          className="w-full md:w-auto button-base rounded-sm bg-accent px-4 text-accent-contrast uppercase tracking-wide hover:opacity-90"
         >
           Read all blogs
         </Link>

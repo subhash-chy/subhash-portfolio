@@ -52,7 +52,7 @@ export default function ThemeToggle() {
       type="button"
       onClick={toggleTheme}
       aria-label={label}
-      className="grid size-11 place-items-center rounded-full text-ink transition-colors hover:bg-surface"
+      className="grid size-11 place-items-center rounded-full text-ink transition-colors hover:bg-surface cursor-pointer"
     >
       {/* Both icons stay in the DOM; CSS shows the one matching the active scheme. */}
       <IoMdMoon aria-hidden="true" className="size-6 dark:hidden" />

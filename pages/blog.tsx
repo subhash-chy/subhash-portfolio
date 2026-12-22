@@ -5,6 +5,7 @@ import { Header } from "../components";
 import { Layout } from "../layouts";
 import { getPosts } from "../data/blog/blog_data";
 import type { PostEdge, PostNode } from "../types/domain";
+import { formatDate } from "../lib/date";
 
 const byNewestFirst = (a: PostEdge, b: PostEdge): number =>
   new Date(b.node.createdAt ?? 0).getTime() - new Date(a.node.createdAt ?? 0).getTime();
@@ -16,10 +17,11 @@ const PostCard = ({ node }: { node: PostNode }) => (
   <li>
     <Link
       href={`/blog/${node.slug}`}
-      className="card flex flex-col gap-2 p-4 transition-colors hover:border-accent sm:p-8"
+      className="card flex flex-col gap-2 p-4 transition-all sm:p-8 hover:scale-[1.01]"
     >
-      <h3 className="text-xl font-bold">{node.title}</h3>
-      {node.metaDescription && <p className="text-muted">{node.metaDescription}</p>}
+      <p className="text-xs italic text-muted">{formatDate(node.createdAt)}</p>
+      <h3 className="text-base md:text-xl font-semibold text-ink">{node.title}</h3>
+      {node.metaDescription && <p className="text-muted text-sm hidden md:block">{node.metaDescription}</p>}
     </Link>
   </li>
 );
