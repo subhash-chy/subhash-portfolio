@@ -107,6 +107,31 @@ const safely = async <T>(
   }
 };
 
+/**
+ * Whether a CMS edge carries everything the listing renders.
+ *
+ * This is checked once, here, rather than in each consumer: the listing sorts by
+ * `createdAt` and prints `title`, so a node with a slug but a null title used to
+ * render the word "null" and a missing date sorted as 1970. Enforcing the
+ * invariant at the boundary lets the page assume a usable node.
+ */
+const isRenderableEdge = (edge: PostEdge | null | undefined): edge is PostEdge => {
+  const node: unknown = edge?.node;
+  if (typeof node !== "object" || node === null) return false;
+
+  const slug: unknown = Reflect.get(node, "slug");
+  const title: unknown = Reflect.get(node, "title");
+  const createdAt: unknown = Reflect.get(node, "createdAt");
+
+  return (
+    typeof slug === "string" &&
+    slug.length > 0 &&
+    typeof title === "string" &&
+    typeof createdAt === "string" &&
+    !Number.isNaN(new Date(createdAt).getTime())
+  );
+};
+
 export const getPosts = (): Promise<PostEdge[]> =>
   safely<PostEdge[]>(
     "Could not load posts",
@@ -115,9 +140,7 @@ export const getPosts = (): Promise<PostEdge[]> =>
       const edges = result.postsConnection?.edges;
 
       // A malformed edge should be skipped rather than crash a page render.
-      return Array.isArray(edges)
-        ? edges.filter((edge) => Boolean(edge?.node?.slug))
-        : [];
+      return Array.isArray(edges) ? edges.filter(isRenderableEdge) : [];
     },
     []
   );
@@ -132,7 +155,13 @@ export const getPostDetails = (slug: string | undefined): Promise<Post | null> =
         POST_DETAILS_QUERY,
         { slug }
       );
-      return result.post ?? null;
+      const post = result.post ?? null;
+
+      // The page renders `title` and dates unconditionally, so a post missing
+      // them is treated as not found rather than crashing the render.
+      if (!post || typeof post.title !== "string") return null;
+
+      return post;
     },
     null
   );

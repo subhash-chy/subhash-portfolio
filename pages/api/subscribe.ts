@@ -2,14 +2,33 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import mailchimp from "@mailchimp/mailchimp_marketing";
 import { allowMethod, errorDetailOf, reportError } from "../../lib/api";
 import { isValidEmail } from "../../lib/escape";
+import { clientIp, rateLimit } from "../../lib/rate-limit";
 
-mailchimp.setConfig({
-  apiKey: process.env.MAILCHIMP_API_KEY,
-  server: process.env.MAILCHIMP_API_SERVER,
-});
+/** Public sign-up form: a few attempts per address per hour. */
+const SUBSCRIBE_LIMIT = { windowMs: 60 * 60 * 1000, max: 10 } as const;
 
-const isConfigured = () =>
-  Boolean(process.env.MAILCHIMP_API_KEY && process.env.MAILCHIMP_AUDIENCE_ID);
+/**
+ * Mailchimp needs a key, an audience *and* a server prefix; with any of them
+ * missing the SDK throws mid-request, so all three are checked together and the
+ * route answers "not configured" instead of failing.
+ */
+const isConfigured = (): boolean => {
+  const { MAILCHIMP_API_KEY, MAILCHIMP_API_SERVER, MAILCHIMP_AUDIENCE_ID } =
+    process.env;
+
+  if (!MAILCHIMP_API_KEY || !MAILCHIMP_API_SERVER || !MAILCHIMP_AUDIENCE_ID) {
+    return false;
+  }
+
+  // Configured here rather than at module load: an import of this file must not
+  // depend on the environment already being populated.
+  mailchimp.setConfig({
+    apiKey: MAILCHIMP_API_KEY,
+    server: MAILCHIMP_API_SERVER,
+  });
+
+  return true;
+};
 
 const alreadySubscribed = (detail: unknown): boolean =>
   typeof detail === "string" && detail.includes("Member Exists");
@@ -24,6 +43,14 @@ export default async function handler(
   res: NextApiResponse<SubscribeResponse>
 ) {
   if (!allowMethod(req, res, "POST")) return;
+
+  const limit = rateLimit(`subscribe:${clientIp(req)}`, SUBSCRIBE_LIMIT);
+  if (!limit.allowed) {
+    res.setHeader("Retry-After", Math.ceil(limit.retryAfterMs / 1000));
+    return res
+      .status(429)
+      .json({ error: "Too many attempts. Please try again later." });
+  }
 
   // Narrow the field itself rather than stringifying whatever was sent: a
   // non-string would otherwise become "[object Object]".
@@ -40,7 +67,11 @@ export default async function handler(
   const audienceId = process.env.MAILCHIMP_AUDIENCE_ID;
 
   if (!isConfigured() || !audienceId) {
-    return res.status(200).json({ error: "Newsletter is not configured right now." });
+    // 503, not 200: the address was *not* stored, and a 2xx here made the form
+    // tell visitors "Subscribed! Thanks for joining." while silently dropping it.
+    return res
+      .status(503)
+      .json({ error: "Newsletter is not configured right now." });
   }
 
   try {

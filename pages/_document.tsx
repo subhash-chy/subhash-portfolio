@@ -1,5 +1,7 @@
 import { Html, Head, Main, NextScript } from "next/document";
 
+const GOOGLE_SITE_VERIFICATION = process.env.GOOGLE_SITE_VERIFICATION_CONTENT;
+
 export default function Document() {
   return (
     <Html lang="en" suppressHydrationWarning>
@@ -16,10 +18,11 @@ export default function Document() {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Subhash" />
 
-        <meta
-          name="google-site-verification"
-          content="V8plfmHs6tIBpKivorNTMKn-zQH6sknk8LdwAqsjjDU"
-        />
+        {/* Read from the environment rather than hardcoded, so a fork or a
+            staging deployment does not claim ownership of this site. */}
+        {GOOGLE_SITE_VERIFICATION && (
+          <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
+        )}
       </Head>
       <body>
         <Main />

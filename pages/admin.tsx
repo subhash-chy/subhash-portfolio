@@ -1,12 +1,15 @@
 import { AdminLoginForm, Header } from "../components";
 import { Layout } from "../layouts";
 import type { GetServerSideProps } from "next";
-import { getAuthToken } from "../lib/cookie";
+import { readOwnerSession } from "../lib/admin-auth";
 
 export const getServerSideProps: GetServerSideProps = async ({ req }) => {
   // `redirect` is the supported way to bounce a request from getServerSideProps
   // (writing headers to `res` directly leaves Next.js with a half-finished response).
-  if (getAuthToken(req.cookies)) {
+  //
+  // The session is verified rather than merely detected: a stale or forged
+  // cookie used to bounce the visitor to a dashboard that then rejected them.
+  if (await readOwnerSession(req)) {
     return { redirect: { destination: "/admin-dashboard", permanent: false } };
   }
 

@@ -1,23 +1,40 @@
 import { useRef, useState, type SubmitEvent, type RefObject } from "react";
+import { useRouter } from "next/router";
 import type { GetServerSideProps } from "next";
 import { Button, Header } from "../components";
 import { Layout } from "../layouts";
-import useAuth from "../hooks/useAuth";
 import useSubscribers from "../hooks/useSubscribers";
-import { getAuthToken } from "../lib/cookie";
+import { readOwnerSession } from "../lib/admin-auth";
 import { formatDate } from "../lib/date";
 import type { Subscriber } from "../types/domain";
 
-const OWNER_EMAIL = process.env.NEXT_PUBLIC_EMAIL;
-
 const COLUMNS = ["#", "Name", "Email", "VIP", "Subscribed on"];
 
-export const getServerSideProps: GetServerSideProps = async ({ req }) => {
-  if (!getAuthToken(req.cookies)) {
+interface AdminDashboardProps {
+  /** Verified on the server; the page never decides ownership itself. */
+  ownerEmail: string;
+}
+
+/**
+ * The dashboard is gated here, on the server.
+ *
+ * This used to check only that a cookie with the right *name* existed, so any
+ * visitor could set `api_admin_token=anything` and load the admin page. The seal
+ * is now unsealed and checked against the owner allowlist before anything is
+ * rendered, and the same check protects the data endpoints the page calls.
+ */
+export const getServerSideProps: GetServerSideProps<AdminDashboardProps> = async ({
+  req,
+}) => {
+  const user = await readOwnerSession(req);
+
+  // `readOwnerSession` already rejects a session without an owner address; the
+  // extra narrowing is what makes `ownerEmail` a plain string in the props.
+  if (!user?.email) {
     return { redirect: { destination: "/admin", permanent: false } };
   }
 
-  return { props: {} };
+  return { props: { ownerEmail: user.email } };
 };
 
 const VipMark = ({ vip }: { vip: boolean }) => (
@@ -46,9 +63,10 @@ const MemberRow = ({ member, index }: { member: Subscriber; index: number }) => 
 interface MembersTableProps {
   members: Subscriber[];
   error: string;
+  loading?: boolean;
 }
 
-const MembersTable = ({ members, error }: MembersTableProps) => (
+const MembersTable = ({ members, error, loading = false }: MembersTableProps) => (
   <div className="overflow-x-auto">
     <table className="w-full border-collapse text-left text-sm">
       <caption className="sr-only">
@@ -70,7 +88,7 @@ const MembersTable = ({ members, error }: MembersTableProps) => (
         {members.length === 0 && !error && (
           <tr>
             <td colSpan={COLUMNS.length} className="px-4 py-6 text-muted">
-              No subscribers yet.
+              {loading ? "Loading subscribers…" : "No subscribers yet."}
             </td>
           </tr>
         )}
@@ -79,12 +97,15 @@ const MembersTable = ({ members, error }: MembersTableProps) => (
   </div>
 );
 
-const MembersSection = ({ members, error }: MembersTableProps) => (
+const MembersSection = ({ members, error, loading = false }: MembersTableProps) => (
   <section aria-labelledby="members-title" className="flex flex-col gap-5">
     <div className="flex flex-col gap-2">
       <h2 id="members-title">All members</h2>
       <p className="text-sm text-muted">
-        Total members: <span className="font-semibold text-accent">{members.length}</span>
+        Total members:{" "}
+        <span className="font-semibold text-accent">
+          {loading ? "…" : members.length}
+        </span>
       </p>
       {error && (
         <p role="alert" className="text-sm text-danger">
@@ -93,7 +114,7 @@ const MembersSection = ({ members, error }: MembersTableProps) => (
       )}
     </div>
 
-    <MembersTable members={members} error={error} />
+    <MembersTable members={members} error={error} loading={loading} />
   </section>
 );
 
@@ -148,22 +169,39 @@ const BroadcastForm = ({
 interface OwnerPanelProps {
   members: Subscriber[];
   membersError: string;
+  membersLoading: boolean;
   onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
   sendLoading: boolean;
   sendStatus: string;
   messageRef: RefObject<HTMLTextAreaElement | null>;
+  onSignOut: () => void;
+  signingOut: boolean;
+  ownerEmail: string;
 }
 
 const OwnerPanel = ({
   members,
   membersError,
+  membersLoading,
   onSubmit,
   sendLoading,
   sendStatus,
   messageRef,
+  onSignOut,
+  signingOut,
+  ownerEmail,
 }: OwnerPanelProps) => (
   <div className="flex flex-col gap-12">
-    <MembersSection members={members} error={membersError} />
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+      <p className="text-sm text-muted">
+        Signed in as <span className="font-medium text-ink">{ownerEmail}</span>
+      </p>
+      <Button onClick={onSignOut} loading={signingOut} className="text-sm">
+        Sign out
+      </Button>
+    </div>
+
+    <MembersSection members={members} error={membersError} loading={membersLoading} />
     <BroadcastForm
       onSubmit={onSubmit}
       loading={sendLoading}
@@ -173,20 +211,11 @@ const OwnerPanel = ({
   </div>
 );
 
-/** Shown to visitors who are signed in but are not the site owner. */
-const NotOwnerNotice = ({ loading }: { loading: boolean }) => (
-  <p role="status" className="text-muted">
-    {loading
-      ? "Checking your session…"
-      : "It seems that you are not the website owner."}
-  </p>
-);
-
 /** POSTs one message to every subscriber address. Throws when it fails. */
 const broadcastMessage = async (
   emails: string,
   message: string
-): Promise<void> => {
+): Promise<string> => {
   const response = await fetch("/api/sendmail", {
     method: "POST",
     headers: {
@@ -196,46 +225,75 @@ const broadcastMessage = async (
     body: JSON.stringify({ email: emails, message }),
   });
 
-  if (!response.ok) throw new Error("Send failed");
+  const payload: unknown = await response.json().catch(() => null);
+  const detail: unknown =
+    typeof payload === "object" && payload !== null
+      ? Reflect.get(payload, "message")
+      : undefined;
+
+  if (!response.ok) {
+    throw new Error(typeof detail === "string" && detail ? detail : "Send failed");
+  }
+
+  return typeof detail === "string" && detail ? detail : "Message sent.";
 };
 
-const headerTitle = (loading: boolean, isOwner: boolean): string => {
-  if (loading) return "Loading dashboard…";
-  return isOwner ? "Welcome, admin" : "You are not the website owner";
-};
+export default function AdminDashboard({ ownerEmail }: AdminDashboardProps) {
+  const router = useRouter();
 
-const headerParagraphs = (isOwner: boolean): string =>
-  isOwner
-    ? "See all users subscribed to your newsletter."
-    : "This page is only for the website owner. If you are not the website owner, this page is of no use — go back to the home page and explore other pages!";
-
-export default function AdminDashboard() {
-  const { user, loading } = useAuth();
-  // Read the email once so the ownership check narrows cleanly.
-  const ownerEmail = user?.email;
-  const isOwner = Boolean(ownerEmail) && ownerEmail === OWNER_EMAIL;
-
-  const { members, error: membersError } = useSubscribers(isOwner);
+  // Ownership was established on the server in `getServerSideProps`, so the
+  // subscriber list can be requested immediately.
+  const { members, loading: membersLoading, error: membersError } =
+    useSubscribers(true);
   const [sendLoading, setSendLoading] = useState(false);
   const [sendStatus, setSendStatus] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+
+  const signOut = async (): Promise<void> => {
+    setSigningOut(true);
+
+    try {
+      // The session cookie is http-only, so the server has to clear it.
+      await fetch("/api/admin-logout", { method: "POST" });
+    } catch (signOutError) {
+      console.error(signOutError);
+    } finally {
+      await router.push("/admin");
+      setSigningOut(false);
+    }
+  };
 
   const sendMailToSubscribers = async (
     event: SubmitEvent<HTMLFormElement>
   ): Promise<void> => {
     event.preventDefault();
+
+    const message = messageRef.current?.value ?? "";
+    if (!message.trim()) {
+      setSendStatus("Write a message before sending.");
+      return;
+    }
+
+    const emails = members.map((member) => member.email_address).join(", ");
+    if (!emails) {
+      setSendStatus("There are no subscribers to send to yet.");
+      return;
+    }
+
     setSendLoading(true);
     setSendStatus("Sending…");
 
-    const emails = members.map((member) => member.email_address).join(", ");
-
     try {
-      await broadcastMessage(emails, messageRef.current?.value ?? "");
-      setSendStatus("Message sent to all subscribers.");
+      setSendStatus(await broadcastMessage(emails, message));
       if (messageRef.current) messageRef.current.value = "";
     } catch (sendError) {
       console.error(sendError);
-      setSendStatus("The message could not be sent. Please try again.");
+      setSendStatus(
+        sendError instanceof Error && sendError.message !== "Send failed"
+          ? sendError.message
+          : "The message could not be sent. Please try again."
+      );
     } finally {
       setSendLoading(false);
     }
@@ -244,24 +302,24 @@ export default function AdminDashboard() {
   return (
     <Layout title="Admin dashboard — Subhash Chaudhary" description="Subscriber dashboard.">
       <Header
-        title={headerTitle(loading, isOwner)}
-        paragraphs={headerParagraphs(isOwner)}
+        title="Welcome, admin"
+        paragraphs="See all users subscribed to your newsletter."
         button={{ title: "Back to home", href: "/", highEmphasis: true }}
       />
 
       <div className="shell py-20">
-        {isOwner ? (
-          <OwnerPanel
-            members={members}
-            membersError={membersError}
-            onSubmit={(event) => void sendMailToSubscribers(event)}
-            sendLoading={sendLoading}
-            sendStatus={sendStatus}
-            messageRef={messageRef}
-          />
-        ) : (
-          <NotOwnerNotice loading={loading} />
-        )}
+        <OwnerPanel
+          members={members}
+          membersError={membersError}
+          membersLoading={membersLoading}
+          onSubmit={(event) => void sendMailToSubscribers(event)}
+          sendLoading={sendLoading}
+          sendStatus={sendStatus}
+          messageRef={messageRef}
+          onSignOut={() => void signOut()}
+          signingOut={signingOut}
+          ownerEmail={ownerEmail}
+        />
       </div>
     </Layout>
   );

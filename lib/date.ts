@@ -14,9 +14,24 @@ export const formatDate = (
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
 
+  // `dateStyle` cannot be combined with component options such as `month` —
+  // Intl throws "Invalid option" — so the default style is only applied when the
+  // caller has not asked for specific fields of its own.
+  const usesComponentOptions = [
+    "year",
+    "month",
+    "day",
+    "hour",
+    "minute",
+    "second",
+    "weekday",
+    "era",
+    "timeStyle",
+  ].some((key) => key in options);
+
   return new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC",
-    dateStyle: "medium",
+    ...(usesComponentOptions ? {} : { dateStyle: "medium" }),
     ...options,
   }).format(date);
 };

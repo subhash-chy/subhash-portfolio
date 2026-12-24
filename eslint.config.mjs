@@ -25,8 +25,10 @@ const config = [
       ".next/**",
       "out/**",
       "build/**",
+      "coverage/**",
       "node_modules/**",
       "public/**",
+      ".agents/**",
       "next-env.d.ts",
     ],
   },
@@ -124,9 +126,19 @@ const config = [
     },
   },
   {
+    // Test files: the rules about application code are relaxed a little, because
+    // a test double is deliberately not production-shaped.
+    files: ["**/*.test.ts", "**/*.test.tsx", "vitest.setup.ts"],
+    rules: {
+      // A test double for `NextApiResponse` is intentionally cast through `never`.
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/no-non-null-assertion": "off",
+    },
+  },
+  {
     // Config files run in Node and are intentionally untyped CommonJS, and are
     // outside the tsconfig program, so type-aware rules cannot apply to them.
-    files: ["*.config.js", "eslint.config.mjs"],
+    files: ["*.config.js", "*.config.mjs", "*.config.mts", "eslint.config.mjs"],
     ...tseslint.configs.disableTypeChecked,
     rules: {
       ...tseslint.configs.disableTypeChecked.rules,

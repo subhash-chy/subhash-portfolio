@@ -5,26 +5,49 @@ import { Header } from "../components";
 import { Layout } from "../layouts";
 import { getPosts } from "../data/blog/blog_data";
 import type { PostEdge, PostNode } from "../types/domain";
-import { formatDate } from "../lib/date";
+import { formatDate, toIsoString } from "../lib/date";
 
+/** Epoch milliseconds for a CMS date, or 0 when it cannot be parsed. */
+const timeOf = (value: string | null | undefined): number => {
+  const time = value ? new Date(value).getTime() : NaN;
+  return Number.isNaN(time) ? 0 : time;
+};
+
+/**
+ * Newest first. `getPosts` already drops malformed edges, but an unparseable
+ * date here must still sort to the end rather than poison the comparison with
+ * `NaN`, which would leave the list in an arbitrary order.
+ */
 const byNewestFirst = (a: PostEdge, b: PostEdge): number =>
-  new Date(b.node.createdAt ?? 0).getTime() - new Date(a.node.createdAt ?? 0).getTime();
+  timeOf(b.node.createdAt) - timeOf(a.node.createdAt);
 
 const matchesQuery = (node: PostNode, query: string): boolean =>
-  `${node.title} ${node.metaDescription ?? ""}`.toLowerCase().includes(query);
+  `${node.title ?? ""} ${node.metaDescription ?? ""}`.toLowerCase().includes(query);
 
-const PostCard = ({ node }: { node: PostNode }) => (
-  <li>
-    <Link
-      href={`/blog/${node.slug}`}
-      className="card flex flex-col gap-2 p-4 transition-all sm:p-8 hover:scale-[1.01]"
-    >
-      <p className="text-xs italic text-muted">{formatDate(node.createdAt)}</p>
-      <h3 className="text-base md:text-xl font-semibold text-ink">{node.title}</h3>
-      {node.metaDescription && <p className="text-muted text-sm hidden md:block">{node.metaDescription}</p>}
-    </Link>
-  </li>
-);
+const PostCard = ({ node }: { node: PostNode }) => {
+  const iso = toIsoString(node.createdAt);
+
+  return (
+    <li>
+      <Link
+        href={`/blog/${node.slug}`}
+        className="card flex flex-col gap-2 p-4 transition-all sm:p-8 hover:scale-[1.01]"
+      >
+        <p className="text-xs italic text-muted">
+          {/* `dateTime` keeps the date machine-readable; the visible text is
+              formatted for readers. */}
+          {iso ? (
+            <time dateTime={iso}>{formatDate(node.createdAt)}</time>
+          ) : (
+            formatDate(node.createdAt)
+          )}
+        </p>
+        <h3 className="text-base md:text-xl font-semibold text-ink">{node.title}</h3>
+        {node.metaDescription && <p className="text-muted text-sm hidden md:block">{node.metaDescription}</p>}
+      </Link>
+    </li>
+  );
+};
 
 const EmptyState = ({
   total,

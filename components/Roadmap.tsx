@@ -38,7 +38,9 @@ export default function Roadmap({ data = [] }: RoadmapProps) {
               <p className="text-3xl font-bold text-accent">
                 {String(index + 1).padStart(2, "0")}
               </p>
-              <h2 className="text-subsection font-semibold">{project.title}</h2>
+              {/* The list is introduced by an <h2> on the page, so each project
+                  is an <h3>: the heading outline stays h1 → h2 → h3. */}
+              <h3 className="text-subsection font-semibold">{project.title}</h3>
               <p className="text-muted">{project.description}</p>
 
               {project.link && (

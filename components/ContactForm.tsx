@@ -26,6 +26,7 @@ const ContactFields = ({ values, onChange }: ContactFieldsProps) => (
       onChange={(event: ChangeEvent<HTMLInputElement>) => onChange.name(event.target.value)}
       autoComplete="name"
       enterKeyHint="next"
+      maxLength={100}
       required
     />
 
@@ -55,6 +56,7 @@ const ContactFields = ({ values, onChange }: ContactFieldsProps) => (
       value={values.message}
       onChange={(event: ChangeEvent<HTMLTextAreaElement>) => onChange.message(event.target.value)}
       rows={5}
+      maxLength={5000}
       required
     />
   </>

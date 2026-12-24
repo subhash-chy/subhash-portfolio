@@ -18,6 +18,8 @@ interface HeaderProps {
   authorPhoto?: string;
   readTime?: number;
   postCreatedDate?: string;
+  /** ISO 8601 form of `postCreatedDate`, used for the `datetime` attribute. */
+  postCreatedIso?: string;
   variant?: "default" | "hero";
 }
 
@@ -40,6 +42,8 @@ interface PostBylineProps {
   author: string;
   authorPhoto?: string;
   postCreatedDate?: string;
+  /** ISO 8601 form of `postCreatedDate`, for the `datetime` attribute. */
+  postCreatedIso?: string;
   readTime?: number;
 }
 
@@ -48,6 +52,7 @@ const PostByline = ({
   author,
   authorPhoto,
   postCreatedDate,
+  postCreatedIso,
   readTime = 0,
 }: PostBylineProps) => (
   <div className="flex flex-col justify-between gap-4 text-sm md:flex-row md:items-center">
@@ -61,7 +66,9 @@ const PostByline = ({
       {postCreatedDate && (
         <>
           <span aria-hidden="true">·</span>
-          <time>{postCreatedDate}</time>
+          {/* `dateTime` makes the publish date machine-readable; without it a
+              screen reader and a crawler only see a localised string. */}
+          <time dateTime={postCreatedIso}>{postCreatedDate}</time>
         </>
       )}
     </div>
@@ -138,6 +145,7 @@ export default function Header({
   authorPhoto,
   readTime,
   postCreatedDate,
+  postCreatedIso,
   variant = "default",
 }: HeaderProps) {
   return (
@@ -157,6 +165,7 @@ export default function Header({
                 author={author}
                 authorPhoto={authorPhoto}
                 postCreatedDate={postCreatedDate}
+                postCreatedIso={postCreatedIso}
                 readTime={readTime}
               />
             )}

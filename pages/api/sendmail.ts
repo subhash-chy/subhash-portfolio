@@ -1,51 +1,43 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import nodemailer from "nodemailer";
 import { allowMethod, reportError } from "../../lib/api";
-import { escapeHtml, isValidEmail } from "../../lib/escape";
+import { isOwnerRequest } from "../../lib/admin-auth";
+import {
+  escapeHtml,
+  isValidEmail,
+  sanitizeDisplayName,
+  sanitizeHeader,
+} from "../../lib/escape";
+import { clientIp, rateLimit } from "../../lib/rate-limit";
+import { mailIntent, parseRecipients } from "../../lib/mail-policy";
 
 const MAX_RECIPIENTS = 500;
+const MAX_MESSAGE_LENGTH = 5000;
+const MAX_NAME_LENGTH = 100;
 const FROM_NAME = "Subhash Chaudhary";
 
-/** Splits the comma-separated recipient field the dashboard sends. */
-const parseRecipients = (value: string | undefined): string[] =>
-  (value ?? "")
-    .split(",")
-    .map((email) => email.trim())
-    .filter(Boolean);
+/** Public contact form: a handful of messages per address per hour. */
+const CONTACT_LIMIT = { windowMs: 60 * 60 * 1000, max: 5 } as const;
 
 const smtpUser = () => process.env.GMAIL_SMTP_USER;
 
 const isSmtpConfigured = () =>
   Boolean(process.env.GMAIL_SMTP_USER && process.env.GMAIL_SMTP_PASSWORD);
 
-const escapeMessage = (message: string): string => escapeHtml(message).replace(/\r?\n/g, "<br />");
+const escapeMessage = (message: string): string =>
+  escapeHtml(message).replace(/\r?\n/g, "<br />");
 
-interface MailRequest {
-  name?: string;
-  message?: string;
-  recipients: string[];
-}
-
-/** Already-validated contact-form message: one recipient, named sender. */
 interface ContactMail {
   name: string;
   message: string;
-  recipient: string;
+  /** The visitor's address, used as Reply-To. */
+  email: string;
 }
 
-/** Already-validated broadcast: one or more recipients. */
 interface BroadcastMail {
   message: string;
   recipients: string[];
 }
-
-/** Validates the payload; returns an error message, or null when it is usable. */
-const validate = ({ message, recipients }: MailRequest): string | null => {
-  if (!message || !message.trim()) return "A message is required";
-  if (recipients.length === 0) return "At least one valid recipient is required";
-  if (recipients.length > MAX_RECIPIENTS) return "Too many recipients";
-  return null;
-};
 
 const createTransporter = () =>
   nodemailer.createTransport({
@@ -54,25 +46,29 @@ const createTransporter = () =>
   });
 
 /**
- * A single recipient plus a name is the contact form (reply to the visitor);
- * anything else is an admin broadcast to the whole subscriber list.
+ * The public contact form. The recipient is *always* the site owner's own
+ * mailbox: the caller chooses nothing but the reply address, so this route
+ * cannot be used to send mail to anyone else.
  */
-const contactMail = ({ name, message, recipient }: ContactMail) => {
-  const safeName = escapeHtml(name);
+const contactMail = ({ name, message, email }: ContactMail) => {
+  const safeName = sanitizeDisplayName(name);
   const safeMessage = escapeMessage(message);
-  const safeSender = escapeHtml(recipient);
+  const safeSender = escapeHtml(email);
+  const replyTo = sanitizeHeader(email);
 
   return {
     from: `"${safeName || "Website contact"}" <${smtpUser()}>`,
-    replyTo: recipient,
+    replyTo,
     to: smtpUser(),
-    subject: `Message from ${name}`,
-    text: `${message}\n\n— ${name} <${recipient}>`,
+    // `name` is visitor-controlled and lands in a header, so control characters
+    // (which would end the header and inject new ones) are stripped first.
+    subject: `Message from ${safeName || "the contact form"}`,
+    text: `${message}\n\n— ${safeName} <${replyTo}>`,
     html: `
       <div>
-        <p>From: <strong>${safeName}</strong> &lt;${safeSender}&gt;</p>
+        <p>From: <strong>${escapeHtml(safeName)}</strong> &lt;${safeSender}&gt;</p>
         <h1>Hey Subhash!</h1>
-        <p>${safeName} has messaged you from your site.</p>
+        <p>${escapeHtml(safeName) || "Someone"} has messaged you from your site.</p>
         <p><strong>Message:</strong></p>
         <p>${safeMessage}</p>
       </div>
@@ -80,6 +76,7 @@ const contactMail = ({ name, message, recipient }: ContactMail) => {
   };
 };
 
+/** Newsletter broadcast. Only ever reached by a verified owner session. */
 const broadcastMail = ({ message, recipients }: BroadcastMail) => ({
   from: `${FROM_NAME} <${smtpUser()}>`,
   to: recipients.join(", "),
@@ -101,9 +98,20 @@ const stringField = (body: unknown, key: string): string | undefined => {
   return typeof value === "string" ? value : undefined;
 };
 
+/** Validates the free-text message; returns an error string, or null. */
+const validateMessage = (message: string | undefined): string | null => {
+  if (!message || !message.trim()) return "A message is required";
+  if (message.length > MAX_MESSAGE_LENGTH) {
+    return `Please keep the message under ${MAX_MESSAGE_LENGTH} characters`;
+  }
+  return null;
+};
+
+type MailBody = { message?: string } & Record<string, unknown>;
+
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<{ message: string }>
+  res: NextApiResponse<MailBody>
 ) {
   if (!allowMethod(req, res, "POST")) return;
 
@@ -111,28 +119,87 @@ export default async function handler(
   const name = stringField(body, "name");
   const email = stringField(body, "email");
   const message = stringField(body, "message");
-  const recipients = parseRecipients(email).filter(isValidEmail);
-  const error = validate({ message, recipients });
+  const requestedRecipients = parseRecipients(email);
+  // The public path is chosen from the body, so it is decided in one tested
+  // place: anything that is not clearly a named single-sender contact message is
+  // treated as a broadcast and has to prove an owner session.
+  const intent = mailIntent(name, requestedRecipients);
 
-  if (error) return res.status(400).json({ message: error });
+  // Validation and authorization both come *before* the configuration check:
+  // a malformed request must be reported as such, and an unauthorized one must
+  // be refused, whether or not this deployment has SMTP credentials.
+  const messageError = validateMessage(message);
+  if (messageError) return res.status(400).json({ message: messageError });
 
-  if (!isSmtpConfigured()) {
-    return res.status(503).json({ message: "Email is not configured on this deployment" });
+  // `validateMessage` guarantees a usable message from here on.
+  const text = message ?? "";
+
+  if (intent.kind === "broadcast") {
+    // Sending to arbitrary addresses is the owner's privilege, and only the
+    // owner's. Without this check the route is an open relay: anyone could
+    // send mail from this domain to any address they like.
+    if (!(await isOwnerRequest(req))) {
+      return res.status(401).json({ message: "Sign in as the owner to send this" });
+    }
+
+    const recipients = requestedRecipients.filter(isValidEmail);
+    if (recipients.length === 0) {
+      return res
+        .status(400)
+        .json({ message: "At least one valid recipient is required" });
+    }
+    if (recipients.length > MAX_RECIPIENTS) {
+      return res.status(400).json({ message: "Too many recipients" });
+    }
+
+    if (!isSmtpConfigured()) return notConfigured(res);
+
+    return send(res, broadcastMail({ message: text, recipients }));
   }
 
-  // `validate` above guarantees a non-empty message and at least one recipient.
-  const text = message ?? "";
-  const isContactForm = Boolean(name) && recipients.length === 1;
-  const mailOptions =
-    isContactForm && name
-      ? contactMail({ name, message: text, recipient: recipients[0] ?? "" })
-      : broadcastMail({ message: text, recipients });
+  // Public contact form: rate limited, and the destination is fixed.
+  const limit = rateLimit(`sendmail:${clientIp(req)}`, CONTACT_LIMIT);
+  if (!limit.allowed) {
+    res.setHeader("Retry-After", Math.ceil(limit.retryAfterMs / 1000));
+    return res
+      .status(429)
+      .json({ message: "Too many messages. Please try again later." });
+  }
 
+  if (!email || !isValidEmail(email)) {
+    return res
+      .status(400)
+      .json({ message: "A valid email address is required so I can reply" });
+  }
+
+  if ((name ?? "").length > MAX_NAME_LENGTH) {
+    return res
+      .status(400)
+      .json({ message: `Please keep the name under ${MAX_NAME_LENGTH} characters` });
+  }
+
+  if (!isSmtpConfigured()) return notConfigured(res);
+
+  return send(res, contactMail({ name: name ?? "", message: text, email }));
+}
+
+/** The deployment has no SMTP credentials; the form must not claim success. */
+const notConfigured = (res: NextApiResponse<MailBody>): void => {
+  res
+    .status(503)
+    .json({ message: "Email is not configured on this deployment" });
+};
+
+/** Sends one message and maps any transport failure to a 502. */
+async function send(
+  res: NextApiResponse<MailBody>,
+  mailOptions: Parameters<ReturnType<typeof createTransporter>["sendMail"]>[0]
+): Promise<void> {
   try {
     await createTransporter().sendMail(mailOptions);
-    return res.status(201).json({ message: "Message sent successfully!" });
+    res.status(201).json({ message: "Message sent successfully!" });
   } catch (sendError) {
     reportError("Could not send mail", sendError);
-    return res.status(502).json({ message: "The message could not be sent" });
+    res.status(502).json({ message: "The message could not be sent" });
   }
 }

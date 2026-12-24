@@ -1,13 +1,21 @@
-import type { GetServerSideProps } from "next";
 import { getPosts } from "../data/blog/blog_data";
-import { escapeXml } from "../lib/escape";
-import { SITE_URL } from "../lib/site";
+import { escapeXml } from "./escape";
+import { toIsoString } from "./date";
+import { SITE_URL } from "./site";
+
+/**
+ * Builds the sitemap XML from the static routes plus every published post.
+ *
+ * Kept out of the Next.js route layer so it can be unit-tested directly: the
+ * escaping and the date normalisation are the parts that used to produce invalid
+ * output, and neither needs a server to check.
+ */
 
 const STATIC_ROUTES = ["/", "/blog", "/about", "/contact", "/my-projects"];
 
 interface UrlEntry {
   loc: string;
-  /** Optional: static routes carry no last-modified date. */
+  /** W3C Datetime; omitted for routes that carry no last-modified date. */
   lastmod?: string;
   changefreq?: "always" | "hourly" | "daily" | "weekly" | "monthly";
   priority?: number;
@@ -26,7 +34,7 @@ const toUrlEntry = ({
     <priority>${priority}</priority>
   </url>`;
 
-export const getServerSideProps: GetServerSideProps = async ({ res }) => {
+export const buildSitemap = async (): Promise<string> => {
   const posts = await getPosts();
 
   const staticEntries = STATIC_ROUTES.map((route) =>
@@ -38,27 +46,23 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   ).join("");
 
   const postEntries = posts
-    .map(({ node }) =>
-      toUrlEntry({
+    .map(({ node }) => {
+      // Sitemaps require a W3C Datetime. The CMS returns whatever the field
+      // holds (offsets, bare dates, occasionally junk), so it is normalised
+      // through `toIsoString` and dropped when it cannot be parsed — emitting
+      // the raw value produced XML that crawlers reject.
+      const lastmod = toIsoString(node.updatedAt) ?? toIsoString(node.createdAt);
+
+      return toUrlEntry({
         loc: `${SITE_URL}/blog/${node.slug}`,
-        lastmod: node.updatedAt ?? node.createdAt,
+        ...(lastmod ? { lastmod } : {}),
         changefreq: "daily",
         priority: 0.9,
-      })
-    )
+      });
+    })
     .join("");
 
-  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${staticEntries}${postEntries}
 </urlset>`;
-
-  res.setHeader("Content-Type", "application/xml; charset=utf-8");
-  res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
-  res.end(sitemap);
-
-  return { props: {} };
 };
-
-export default function Sitemap() {
-  return null;
-}

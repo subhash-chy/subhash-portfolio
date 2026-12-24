@@ -19,7 +19,6 @@ const NavColumn = () => (
         <li>
           {/* Plain anchor: /sitemap.xml returns XML, so it must not be handled by
               the client-side router. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/sitemap.xml" className={linkClass}>
             Sitemap
           </a>

@@ -10,7 +10,7 @@ import type { PluggableList } from "unified";
 import { FeaturedPosts, Header, MDXComponents } from "../../components";
 import { Layout } from "../../layouts";
 import { getPostDetails, getPosts } from "../../data/blog/blog_data";
-import { formatDate } from "../../lib/date";
+import { formatDate, toIsoString } from "../../lib/date";
 import type { Post, PostEdge } from "../../types/domain";
 import rehypeCodeTitle from "../../lib/rehype-code-title";
 import remarkCodeTitle from "../../lib/remark-code-title";
@@ -41,6 +41,14 @@ const REHYPE_PLUGINS: PluggableList = [
 ];
 
 const MDX_OPTIONS = {
+  // `format: "md"` compiles the CMS body as markdown rather than MDX.
+  //
+  // This matters for security, not just correctness: in MDX a body may contain
+  // `{expressions}` and imports, so anyone able to publish to the CMS would be
+  // able to run arbitrary JavaScript inside the build process. The posts use
+  // plain markdown (GFM tables, fenced code), which needs none of that, and the
+  // custom components below are still applied by the provider.
+  format: "md" as const,
   mdxOptions: {
     remarkPlugins: REMARK_PLUGINS,
     rehypePlugins: REHYPE_PLUGINS,
@@ -70,6 +78,10 @@ const slugList = (posts: PostEdge[]): Array<{ params: { slug: string } }> =>
 export default function BlogDetails({ post, source, posts }: BlogDetailsProps) {
   const { frontMatter, mdxSource } = source;
   const publishedDate = post.createdAt ?? post.publishedAt;
+  const publishedIso = toIsoString(publishedDate);
+
+  // Social previews prefer the post's own cover image over the site default.
+  const coverImage = post.featuredImage?.url ?? undefined;
 
   return (
     <Layout
@@ -77,6 +89,7 @@ export default function BlogDetails({ post, source, posts }: BlogDetailsProps) {
       description={frontMatter.description ?? post.metaDescription ?? undefined}
       date={publishedDate}
       type="article"
+      image={coverImage}
     >
       <article>
         <Header
@@ -85,6 +98,7 @@ export default function BlogDetails({ post, source, posts }: BlogDetailsProps) {
           authorPhoto={post.author?.photo?.url ?? undefined}
           readTime={getReadingTime(post.markdown ?? "")}
           postCreatedDate={formatDate(publishedDate)}
+          postCreatedIso={publishedIso}
         />
 
         <div className="shell py-20">
