@@ -213,9 +213,31 @@ skill that ships in `.agents/skills`:
   or headers, API routes validate methods/payloads and rate limit public
   endpoints, the admin session cookie is http-only, same-site and `__Host-`
   prefixed in production, and `next.config.js` sets
-  `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options`,
-  `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`, plus
-  `X-Robots-Tag: noindex` and `Cache-Control: no-store` on admin routes.
+  `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy` and
+  `Permissions-Policy`, plus `X-Robots-Tag: noindex` and `Cache-Control:
+  no-store` on admin routes. `Strict-Transport-Security` and
+  `X-Frame-Options: DENY` are added **only when deployed** (`VERCEL` set) — see
+  "Security headers and local development" below.
+
+### Security headers and local development
+
+Three header settings break local development if they are applied everywhere, so
+they are scoped to a real deployment (`process.env.VERCEL` set):
+
+| Header / directive                       | Why it is scoped                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| `X-Frame-Options: DENY`, `frame-ancestors 'none'` | Blocks *every* embedder, including the preview pane of any editor or cloud workspace that renders the app in an iframe — the preview then shows nothing. |
+| `Strict-Transport-Security`              | Meaningless over plain HTTP, and would pin the browser to `https://localhost`. |
+| `upgrade-insecure-requests`              | Not sent at all: it rewrites `http://` subresources to `https://`, which a local server cannot answer. HSTS plus the host's redirect cover the deployed site. |
+
+Conversely, `script-src` **must** include `'unsafe-eval'` in every environment.
+Next.js dev tooling emits `eval()`, and `next-mdx-remote`'s `<MDXRemote>`
+rehydrates compiled markdown with `new Function(...)`. Removing it renders a
+blank page in dev and makes every `/blog/<slug>` throw *"Application error: a
+client-side exception has occurred"*.
+
+`next.config.test.ts` pins all of this, because none of it fails a build, a
+typecheck or a lint — it only fails in a browser.
 - **Resilient content.** CMS and Mailchimp failures resolve to empty states
   instead of breaking a build or a page.
 
