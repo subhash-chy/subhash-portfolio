@@ -151,7 +151,7 @@ const MDXComponents = {
       <table {...props} className="table" />
     </div>
   ),
-  thead: (props: { children?: ReactNode }) => <thead {...props} className="border-b border-band" />,
+  thead: (props: { children?: ReactNode }) => <thead {...props} className="text-left border-b border-band" />,
   tbody: (props: { children?: ReactNode }) => <tbody {...props} className="" />,
   tr: (props: { children?: ReactNode }) => <tr {...props} className="" />,
   th: (props: { children?: ReactNode }) => <th {...props} className="border-none whitespace-nowrap" />,
