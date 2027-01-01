@@ -844,7 +844,7 @@
   dependencies:
     "@types/estree" "*"
 
-"@types/estree@*", "@types/estree@^1.0.0", "@types/estree@^1.0.6":
+"@types/estree@*", "@types/estree@^1.0.0", "@types/estree@^1.0.6", "@types/estree@^1.0.11":
   version "1.0.11"
   resolved "https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz"
   integrity sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==
@@ -4391,6 +4391,14 @@ recma-jsx@^1.0.0:
     recma-parse "^1.0.0"
     recma-stringify "^1.0.0"
     unified "^11.0.0"
+
+recma-mdx-escape-missing-components@^1.2.8:
+  version "1.2.8"
+  resolved "https://registry.npmjs.org/recma-mdx-escape-missing-components/-/recma-mdx-escape-missing-components-1.2.8.tgz"
+  integrity sha512-LEewufQnT5qIqUO1V7aYIwy3LKaUCPt4coAsciGVqofM1awsBRd9zgXRElM9gF+DJ7Vf2bwXBirLSm+/umUgAw==
+  dependencies:
+    "@types/estree" "^1.0.11"
+    estree-util-visit "^2.0.0"
 
 recma-parse@^1.0.0:
   version "1.0.0"

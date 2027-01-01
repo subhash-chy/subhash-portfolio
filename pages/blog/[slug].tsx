@@ -5,9 +5,15 @@ import matter from "gray-matter";
 import rehypeSlug from "rehype-slug";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypePrism from "rehype-prism-plus";
+import recmaMdxEscapeMissingComponents from "recma-mdx-escape-missing-components";
 import type { PluggableList } from "unified";
 
-import { FeaturedPosts, Header, MDXComponents } from "../../components";
+import {
+  FeaturedPosts,
+  Header,
+  MDXComponents,
+  MDXErrorBoundary,
+} from "../../components";
 import { Layout } from "../../layouts";
 import { getPostDetails, getPosts } from "../../data/blog/blog_data";
 import { formatDate } from "../../lib/date";
@@ -40,10 +46,16 @@ const REHYPE_PLUGINS: PluggableList = [
   [rehypeAutolinkHeadings, { properties: headingLinkProperties }],
 ];
 
+// Defaults every undeclared JSX component referenced by CMS Markdown to
+// `() => null` at compile time, so editors can write arbitrary tags without
+// triggering "Expected component 'X' to be defined" at render time.
+const RECMA_PLUGINS: PluggableList = [recmaMdxEscapeMissingComponents];
+
 const MDX_OPTIONS = {
   mdxOptions: {
     remarkPlugins: REMARK_PLUGINS,
     rehypePlugins: REHYPE_PLUGINS,
+    recmaPlugins: RECMA_PLUGINS,
   },
 };
 
@@ -52,7 +64,8 @@ type FrontMatter = Record<string, string | undefined>;
 
 interface BlogDetailsSource {
   frontMatter: FrontMatter;
-  mdxSource: MDXRemoteSerializeResult;
+  /** Null when the CMS Markdown could not be compiled; the post still renders. */
+  mdxSource: MDXRemoteSerializeResult | null;
 }
 
 interface BlogDetailsProps {
@@ -89,7 +102,15 @@ export default function BlogDetails({ post, source, posts }: BlogDetailsProps) {
 
         <div className="shell py-20">
           <div className="article-body">
-            <MDXRemote {...mdxSource} components={MDXComponents} />
+            {mdxSource ? (
+              <MDXErrorBoundary>
+                <MDXRemote {...mdxSource} components={MDXComponents} />
+              </MDXErrorBoundary>
+            ) : (
+              <p className="card my-6 p-6 text-muted" role="alert">
+                This section of the post could not be rendered.
+              </p>
+            )}
           </div>
 
           {post.aiGenerated && (
@@ -125,8 +146,8 @@ export const getStaticProps: GetStaticProps<BlogDetailsProps> = async ({ params 
   const { content, data: frontMatter } = matter(post.markdown);
 
   const [mdxSource, posts] = await Promise.all([
-    // A single post with unusual MDX should 404 (and retry later) rather than
-    // fail the whole deploy, which is what an uncaught serialize error does.
+    // Malformed MDX should degrade to a fallback notice rather than fail the
+    // build or return a 500/404 for an otherwise valid post.
     serialize(content, { scope: frontMatter, ...MDX_OPTIONS }).catch((error) => {
       const reason = error instanceof Error ? error.message : String(error);
       console.warn(`[blog] Could not compile "${slug}": ${reason}`);
@@ -134,10 +155,6 @@ export const getStaticProps: GetStaticProps<BlogDetailsProps> = async ({ params 
     }),
     getPosts(),
   ]);
-
-  if (!mdxSource) {
-    return { notFound: true, revalidate: 60 };
-  }
 
   return {
     props: {
