@@ -2,12 +2,17 @@ import type { GetServerSideProps } from "next";
 import { getPosts } from "../data/blog/blog_data";
 import { escapeXml } from "../lib/escape";
 import { SITE_URL } from "../lib/site";
+import { toW3CDatetime } from "../lib/w3c-datetime";
 
 const STATIC_ROUTES = ["/", "/blog", "/about", "/contact", "/my-projects"];
 
 interface UrlEntry {
   loc: string;
-  /** Optional: static routes carry no last-modified date. */
+  /**
+   * Optional: a valid W3C Datetime string, or omitted entirely — static routes
+   * carry no last-modified date, and URLs without a reliable content date must
+   * not get a fabricated one.
+   */
   lastmod?: string;
   changefreq?: "always" | "hourly" | "daily" | "weekly" | "monthly";
   priority?: number;
@@ -41,7 +46,12 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     .map(({ node }) =>
       toUrlEntry({
         loc: `${SITE_URL}/blog/${node.slug}`,
-        lastmod: node.updatedAt ?? node.createdAt,
+        // Normalize the CMS content timestamp to a valid W3C Datetime. An
+        // untrustworthy `updatedAt` falls back to the (normalized) creation
+        // date; when neither is valid, `lastmod` is undefined and the
+        // `<lastmod>` element is omitted rather than emitting an invalid date
+        // or a build-time stamp.
+        lastmod: toW3CDatetime(node.updatedAt) ?? toW3CDatetime(node.createdAt),
         changefreq: "daily",
         priority: 0.9,
       })
