@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import nodemailer from "nodemailer";
 import { allowMethod, reportError } from "../../lib/api";
+import { adminSessionFrom } from "../../lib/admin-auth";
 import { escapeHtml, isValidEmail } from "../../lib/escape";
 
 const MAX_RECIPIENTS = 500;
@@ -123,6 +124,18 @@ export default async function handler(
   // `validate` above guarantees a non-empty message and at least one recipient.
   const text = message ?? "";
   const isContactForm = Boolean(name) && recipients.length === 1;
+
+  // The public contact form is exactly one named recipient (a reply-to the
+  // owner always receives). Anything else is a broadcast to arbitrary
+  // addresses through this deployment's SMTP credentials, so it must be the
+  // signed-in admin — previously anyone could relay mail here anonymously.
+  if (!isContactForm) {
+    const session = await adminSessionFrom(req);
+    if (!session) {
+      return res.status(401).json({ message: "Not signed in" });
+    }
+  }
+
   const mailOptions =
     isContactForm && name
       ? contactMail({ name, message: text, recipient: recipients[0] ?? "" })
