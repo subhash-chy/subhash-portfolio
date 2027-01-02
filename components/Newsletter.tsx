@@ -1,10 +1,7 @@
 import { useState, type ChangeEvent, type SubmitEvent } from "react";
 import useSWR from "swr";
 import Button from "./Button";
-import type { SubscribersResponse } from "../types/domain";
-
-const fetcher = (url: string): Promise<SubscribersResponse> =>
-  fetch(url).then((response) => response.json());
+import { totalItemsFrom } from "../lib/subscribers";
 
 type Status = "idle" | "loading" | "success" | "error";
 
@@ -15,8 +12,21 @@ const STATUS_MESSAGES: Record<Status, string> = {
   error: "Something went wrong. Please try again.",
 };
 
-/** Subscribe the given address; resolves to "success" or "error". */
-const subscribe = async (email: string): Promise<Status> => {
+interface SubscribeResult {
+  status: "success" | "error";
+  /** The API's own message (rate limit, not configured, …) when it has one. */
+  detail: string;
+}
+
+/** Reads one string field from an unverified JSON payload. */
+const errorFrom = (payload: unknown): string => {
+  if (typeof payload !== "object" || payload === null) return "";
+  const error: unknown = Reflect.get(payload, "error");
+  return typeof error === "string" ? error : "";
+};
+
+/** Subscribe the given address; resolves to "success" or "error" + detail. */
+const subscribe = async (email: string): Promise<SubscribeResult> => {
   try {
     const response = await fetch("/api/subscribe", {
       method: "POST",
@@ -24,39 +34,59 @@ const subscribe = async (email: string): Promise<Status> => {
       body: JSON.stringify({ email }),
     });
 
-    if (!response.ok) throw new Error("Subscription failed");
-    return "success";
+    const payload: unknown = await response.json().catch(() => undefined);
+    const detail = errorFrom(payload);
+
+    // A 200 without an `error` field is the only true success; the API also
+    // uses 200 + `error` for "newsletter not configured".
+    if (response.ok && detail.length === 0) return { status: "success", detail: "" };
+
+    return {
+      status: "error",
+      detail: detail.length > 0 ? detail : STATUS_MESSAGES.error,
+    };
   } catch (error) {
     console.error(error);
-    return "error";
+    return { status: "error", detail: STATUS_MESSAGES.error };
   }
 };
 
 function useSubscribe() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>("idle");
+  const [detail, setDetail] = useState("");
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     if (status === "loading") return;
 
     setStatus("loading");
+    setDetail("");
     const result = await subscribe(email);
-    setStatus(result);
+    setStatus(result.status);
+    setDetail(result.detail);
 
-    if (result === "success") setEmail("");
+    if (result.status === "success") setEmail("");
   };
 
-  return { email, setEmail, status, handleSubmit };
+  return { email, setEmail, status, detail, handleSubmit };
 }
 
 function useSubscriberCount() {
-  const { data } = useSWR("/api/subscribers", fetcher, {
+  const countFetcher = async (url: string): Promise<number | null> => {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Request failed with status ${response.status}`);
+    }
+    return totalItemsFrom(await response.json());
+  };
+
+  const { data } = useSWR("/api/subscribers/count", countFetcher, {
     revalidateOnFocus: false,
     shouldRetryOnError: false,
   });
 
-  return typeof data?.total_items === "number" ? data.total_items : null;
+  return data ?? null;
 }
 
 const SubscriberCount = ({ count }: { count: number | null }) => {
@@ -107,7 +137,7 @@ const EmailField = ({ email, onChange, loading }: EmailFieldProps) => (
 );
 
 export default function Newsletter() {
-  const { email, setEmail, status, handleSubmit } = useSubscribe();
+  const { email, setEmail, status, detail, handleSubmit } = useSubscribe();
   const subscriberCount = useSubscriberCount();
 
   return (
@@ -135,7 +165,7 @@ export default function Newsletter() {
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p role="status" className="text-sm text-muted">
-              {STATUS_MESSAGES[status]}
+              {status === "error" && detail.length > 0 ? detail : STATUS_MESSAGES[status]}
             </p>
             <SubscriberCount count={subscriberCount} />
           </div>
