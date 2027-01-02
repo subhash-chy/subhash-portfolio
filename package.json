@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@hapi/iron": "^7.0.0",
-    "@magic-sdk/admin": "^1.4.1",
+    "@magic-sdk/admin": "^2.8.5",
     "@mailchimp/mailchimp_marketing": "^3.0.74",
     "cookie": "^0.7.2",
     "graphql": "^16.9.0",
