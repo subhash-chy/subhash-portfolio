@@ -23,3 +23,15 @@ export const subscribersFrom = (payload: unknown): Subscriber[] => {
   const members: unknown = Reflect.get(payload, "members");
   return Array.isArray(members) ? members.filter(isSubscriber) : [];
 };
+
+/**
+ * Reads only the audience size out of an unverified Mailchimp payload. The
+ * public count endpoint serves this to every visitor, so no member data may
+ * travel with it.
+ */
+export const totalItemsFrom = (payload: unknown): number | null => {
+  if (typeof payload !== "object" || payload === null) return null;
+
+  const total: unknown = Reflect.get(payload, "total_items");
+  return typeof total === "number" && Number.isFinite(total) ? total : null;
+};

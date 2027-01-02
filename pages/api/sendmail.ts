@@ -1,7 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import nodemailer from "nodemailer";
 import { allowMethod, reportError } from "../../lib/api";
+import { adminSessionFrom } from "../../lib/admin-auth";
 import { escapeHtml, isValidEmail } from "../../lib/escape";
+import { rateLimit } from "../../lib/rate-limit";
 
 const MAX_RECIPIENTS = 500;
 const FROM_NAME = "Subhash Chaudhary";
@@ -107,6 +109,12 @@ export default async function handler(
 ) {
   if (!allowMethod(req, res, "POST")) return;
 
+  // Brake on bursts from any single address; the broadcast path is additionally
+  // admin-gated below.
+  if (!rateLimit(req, "sendmail", 10, 10 * 60_000)) {
+    return res.status(429).json({ message: "Too many requests — please try again later." });
+  }
+
   const body: unknown = req.body;
   const name = stringField(body, "name");
   const email = stringField(body, "email");
@@ -123,6 +131,18 @@ export default async function handler(
   // `validate` above guarantees a non-empty message and at least one recipient.
   const text = message ?? "";
   const isContactForm = Boolean(name) && recipients.length === 1;
+
+  // The public contact form is exactly one named recipient (a reply-to the
+  // owner always receives). Anything else is a broadcast to arbitrary
+  // addresses through this deployment's SMTP credentials, so it must be the
+  // signed-in admin — previously anyone could relay mail here anonymously.
+  if (!isContactForm) {
+    const session = await adminSessionFrom(req);
+    if (!session) {
+      return res.status(401).json({ message: "Not signed in" });
+    }
+  }
+
   const mailOptions =
     isContactForm && name
       ? contactMail({ name, message: text, recipient: recipients[0] ?? "" })

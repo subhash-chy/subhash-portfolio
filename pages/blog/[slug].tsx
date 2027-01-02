@@ -125,11 +125,21 @@ export default function BlogDetails({ post, source, posts }: BlogDetailsProps) {
   );
 }
 
+/**
+ * Posts prerendered at build time. `postsConnection` is ordered
+ * `createdAt_DESC`, so the first three edges are the newest posts; everything
+ * else is generated on the first request and then cached by ISR
+ * (`revalidate` in `getStaticProps`). Prerendering every post used to issue
+ * one GraphQL query per post during every build and tripped the CMS read
+ * limit (HTTP 429), which broke generation for whichever posts came last.
+ */
+const BUILD_TIME_POST_LIMIT = 3;
+
 export const getStaticPaths: GetStaticPaths = async () => {
   const posts = await getPosts();
 
   return {
-    paths: slugList(posts),
+    paths: slugList(posts).slice(0, BUILD_TIME_POST_LIMIT),
     fallback: "blocking",
   };
 };
