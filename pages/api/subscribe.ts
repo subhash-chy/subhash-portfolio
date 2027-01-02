@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import mailchimp from "@mailchimp/mailchimp_marketing";
 import { allowMethod, errorDetailOf, reportError } from "../../lib/api";
 import { isValidEmail } from "../../lib/escape";
+import { rateLimit } from "../../lib/rate-limit";
 
 mailchimp.setConfig({
   apiKey: process.env.MAILCHIMP_API_KEY,
@@ -24,6 +25,13 @@ export default async function handler(
   res: NextApiResponse<SubscribeResponse>
 ) {
   if (!allowMethod(req, res, "POST")) return;
+
+  // Brake on scripted sign-ups flooding the Mailchimp audience.
+  if (!rateLimit(req, "subscribe", 5, 15 * 60_000)) {
+    return res.status(429).json({
+      error: "Too many attempts — please try again later.",
+    });
+  }
 
   // Narrow the field itself rather than stringifying whatever was sent: a
   // non-string would otherwise become "[object Object]".

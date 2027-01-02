@@ -35,12 +35,37 @@ npm run build
 npm start
 ```
 
-Linting and type checking:
+Linting, type checking and unit tests:
 
 ```bash
 npm run lint
 npm run typecheck
+npm test
 ```
+
+GitHub Actions runs all of the above plus a production build on every pull
+request; Dependabot keeps dependencies fresh with weekly update PRs.
+
+## Admin dashboard & webhook
+
+The dashboard at `/admin-dashboard` is protected by a Magic (passwordless)
+sign-in. After verifying the DID token, `/api/admin-login` seals an encrypted,
+http-only session cookie; every private route (`/api/admin-user`,
+`/api/subscribers`, `/api/sendmail` broadcasts and the dashboard's server
+render) re-verifies that session with the shared `adminSessionFrom` helper.
+Set `MAGIC_SECRET_KEY`, `NEXT_PUBLIC_MAGIC_PUB_KEY`, `NEXT_PUBLIC_EMAIL` and a
+unique `MAGIC_ENCRYPTION_SECRET` (generate one with `openssl rand -base64 32`).
+
+To rebuild pages when content changes, point a HyGraph webhook at:
+
+```
+POST <SITE_URL>/api/webhook?secret=<GRAPHCMS_WEBHOOK_TOKEN>
+```
+
+The `x-webhook-secret` header is accepted as well and is preferred, since query
+parameters tend to end up in access logs. Secrets are compared in constant
+time. `NEXT_PUBLIC_SITE_URL` must match the deployed origin for the sitemap and
+canonical URLs.
 
 The lint config is type-aware and enforces the same rules as the compiler:
 `no-explicit-any`, the `no-unsafe-*` family, and `no-non-null-assertion` are
@@ -110,9 +135,12 @@ skill that ships in `.agents/skills`:
   focus styles use `:focus-visible` with a 3:1+ outline, and form borders meet
   the 3:1 non-text contrast requirement.
 - **Security.** User input is escaped before it is interpolated into email HTML,
-  API routes validate methods/payloads, the admin session cookie is http-only and
-  same-site, and `X-Content-Type-Options` / `Referrer-Policy` /
-  `Permissions-Policy` headers are set in `next.config.js`.
+  API routes validate methods/payloads, private endpoints verify the admin
+  session server-side, public POST routes are rate-limited, the webhook secret
+  is compared in constant time, and `Strict-Transport-Security`,
+  `X-Frame-Options`, `Content-Security-Policy-Report-Only`,
+  `X-Content-Type-Options` / `Referrer-Policy` / `Permissions-Policy` headers
+  are set in `next.config.js`.
 - **Resilient content.** CMS and Mailchimp failures resolve to empty states
   instead of breaking a build or a page.
 

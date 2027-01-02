@@ -4,7 +4,7 @@ import { Button, Header } from "../components";
 import { Layout } from "../layouts";
 import useAuth from "../hooks/useAuth";
 import useSubscribers from "../hooks/useSubscribers";
-import { getAuthToken } from "../lib/cookie";
+import { adminSessionFrom } from "../lib/admin-auth";
 import { formatDate } from "../lib/date";
 import type { Subscriber } from "../types/domain";
 
@@ -13,7 +13,10 @@ const OWNER_EMAIL = process.env.NEXT_PUBLIC_EMAIL;
 const COLUMNS = ["#", "Name", "Email", "VIP", "Subscribed on"];
 
 export const getServerSideProps: GetServerSideProps = async ({ req }) => {
-  if (!getAuthToken(req.cookies)) {
+  // A cookie merely *claiming* a session used to reveal the dashboard shell;
+  // the token must actually unseal to a valid user before anything renders.
+  const session = await adminSessionFrom(req);
+  if (!session) {
     return { redirect: { destination: "/admin", permanent: false } };
   }
 

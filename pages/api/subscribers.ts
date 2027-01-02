@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { allowMethod, reportError } from "../../lib/api";
+import { adminSessionFrom } from "../../lib/admin-auth";
 import { subscribersFrom } from "../../lib/subscribers";
 import type { SubscribersResponse } from "../../types/domain";
 
@@ -61,6 +62,14 @@ export default async function handler(
   res: NextApiResponse<SubscribersResponse>
 ) {
   if (!allowMethod(req, res, "GET")) return;
+
+  // This response contains every subscriber's name and email address, so it is
+  // for the owner only. Without this guard the whole newsletter list was
+  // publicly readable by anyone hitting the endpoint.
+  const session = await adminSessionFrom(req);
+  if (!session) {
+    return res.status(401).json({ ...EMPTY_RESPONSE, error: "Not signed in" });
+  }
 
   const { server, listId, apiKey } = config();
 
