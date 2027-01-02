@@ -3,6 +3,7 @@ import nodemailer from "nodemailer";
 import { allowMethod, reportError } from "../../lib/api";
 import { adminSessionFrom } from "../../lib/admin-auth";
 import { escapeHtml, isValidEmail } from "../../lib/escape";
+import { rateLimit } from "../../lib/rate-limit";
 
 const MAX_RECIPIENTS = 500;
 const FROM_NAME = "Subhash Chaudhary";
@@ -107,6 +108,12 @@ export default async function handler(
   res: NextApiResponse<{ message: string }>
 ) {
   if (!allowMethod(req, res, "POST")) return;
+
+  // Brake on bursts from any single address; the broadcast path is additionally
+  // admin-gated below.
+  if (!rateLimit(req, "sendmail", 10, 10 * 60_000)) {
+    return res.status(429).json({ message: "Too many requests — please try again later." });
+  }
 
   const body: unknown = req.body;
   const name = stringField(body, "name");
